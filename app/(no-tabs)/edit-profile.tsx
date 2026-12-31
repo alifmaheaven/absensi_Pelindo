@@ -1,9 +1,8 @@
 import { useThemeColors, useIsDarkTheme, type ThemeColors } from "@/hooks/use-theme-color";
-import { ArrowLeft, PersonFill } from "@/components/icon";
+import { PersonFill } from "@/components/icon";
 import { useToast } from "@/components/ui/toast";
 import { updateProfile } from "@/services/auth";
 import { useAuthStore } from "@/stores/auth";
-import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { useState , useMemo } from "react";
 import {
@@ -17,7 +16,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import ScreenHeader from "@/components/ui/ScreenHeader";
 
 export default function EditProfileScreen() {
   const colors = useThemeColors();
@@ -66,32 +65,14 @@ export default function EditProfileScreen() {
 
   return (
     <View style={styles.container}>
-      <LinearGradient
-        colors={[colors.primaryAction, colors.primaryActionEnd]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.headerGradient}
-      >
-        <SafeAreaView style={{ flex: 1 }}>
-          <View style={styles.header}>
-            <TouchableOpacity
-              onPress={() => router.back()}
-              style={styles.backButton}
-              hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
-            >
-              <ArrowLeft color={colors.onGradient} />
-            </TouchableOpacity>
-            <Text style={styles.headerTitle}>Edit Profile</Text>
-            <View style={{ width: 60 }} />
-          </View>
-        </SafeAreaView>
-      </LinearGradient>
+      <ScreenHeader title="Edit Profil" back />
 
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={{ flex: 1 }}
       >
         <ScrollView
+          keyboardShouldPersistTaps="handled"
           style={styles.content}
           contentContainerStyle={{ paddingBottom: 40 }}
           showsVerticalScrollIndicator={false}
@@ -169,39 +150,9 @@ const makeStyles = (c: ThemeColors, isDark: boolean = false) => StyleSheet.creat
     flex: 1,
     backgroundColor: c.background,
   },
-  headerGradient: {
-    height: 140,
-    paddingBottom: 30,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingTop: 10,
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    letterSpacing: -0.3,
-    color: c.onGradient,
-  },
-  backButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: c.glassOnGradient,
-    borderWidth: 1,
-    borderColor: c.glassOnGradientBorder,
-    justifyContent: "center",
-    alignItems: "center",
-  },
   content: {
     flex: 1,
-    marginTop: -20,
     backgroundColor: c.background,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
     paddingHorizontal: 16,
     paddingTop: 16,
   },

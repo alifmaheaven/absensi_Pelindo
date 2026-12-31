@@ -32,7 +32,6 @@ function TabIcon({
   focused: boolean;
 }) {
   const colors = useThemeColors();
-  const isDark = useIsDarkTheme();
 
   return (
     <View
@@ -63,7 +62,7 @@ export default function TabLayout() {
   const colors = useThemeColors();
   const isDark = useIsDarkTheme();
   const insets = useSafeAreaInsets();
-  const { checking } = useAuthGuard("auth");
+  const { checking, isAuthorized } = useAuthGuard("auth");
 
   // Must be before any early returns (React Rules of Hooks)
   useEffect(() => {
@@ -81,7 +80,7 @@ export default function TabLayout() {
 
   const styles = useMemo(() => makeStyles(colors, insets, isDark), [colors, insets, isDark]);
 
-  if (checking) {
+  if (checking || !isAuthorized) {
     return (
       <View style={{ flex: 1, justifyContent: "center" }}>
         <ActivityIndicator size="large" />
@@ -132,7 +131,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="gallery"
         options={{
-          title: "Gallery",
+          title: "Galeri",
           tabBarIcon: ({ focused }) => (
             <TabIcon icon={GalleryIcon} focused={focused} />
           ),
@@ -156,7 +155,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="profile"
         options={{
-          title: "Profile",
+          title: "Profil",
           tabBarIcon: ({ focused }) => (
             <TabIcon icon={Person} focused={focused} />
           ),

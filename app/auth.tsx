@@ -38,7 +38,6 @@ export default function LoginScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(false);
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaAnswer, setCaptchaAnswer] = useState("");
   const [captchaSvg, setCaptchaSvg] = useState("");
@@ -81,7 +80,7 @@ export default function LoginScreen() {
   const handleLogin = async () => {
     // Validasi sederhana
     if (!email || !password) {
-      showToast("Mohon isi email dan password", "error");
+      showToast("Mohon isi email dan kata sandi", "error");
       return;
     }
 
@@ -115,7 +114,7 @@ export default function LoginScreen() {
 
       if (err?.code === 403 || err?.code === 400) {
         showToast(
-          err?.message || "Email atau password salah",
+          err?.message || "Email atau kata sandi salah",
           "error",
         );
       } else {
@@ -125,10 +124,6 @@ export default function LoginScreen() {
         );
       }
     }
-  };
-
-  const comingSoon = () => {
-    showToast("Fitur lupa password akan segera hadir", "info");
   };
 
   if (checking) {
@@ -230,7 +225,7 @@ export default function LoginScreen() {
                   ) : captchaSvg ? (
                     <SvgXml xml={captchaSvg} width="100%" height="100%" />
                   ) : (
-                    <Text style={{ color: colors.textMuted }}>Gagal memuat</Text>
+                    <Text style={{ color: colors.textMuted }}>Gagal memuat kode</Text>
                   )}
                 </View>
                 <TouchableOpacity
@@ -262,32 +257,6 @@ export default function LoginScreen() {
               </View>
             </View>
 
-            {/* Remember Me & Forgot Password */}
-            <View style={styles.optionsRow}>
-              <TouchableOpacity
-                style={styles.checkboxContainer}
-                onPress={() => setRememberMe(!rememberMe)}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              >
-                <View
-                  style={[
-                    styles.checkbox,
-                    rememberMe && styles.checkboxChecked,
-                  ]}
-                >
-                  {rememberMe && <Ionicons name="checkmark" size={14} color="#ffffff" />}
-                </View>
-                <Text style={styles.checkboxLabel}>Ingat Saya</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                onPress={comingSoon}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              >
-                <Text style={styles.forgotPassword}>Lupa kata sandi</Text>
-              </TouchableOpacity>
-            </View>
-
             {/* Login Button */}
             <InteractiveButton
               title="Masuk"
@@ -296,6 +265,7 @@ export default function LoginScreen() {
               disabled={loading}
               style={styles.loginButton}
             />
+            <Text style={styles.loginHelp}>Lupa kata sandi? Hubungi administrator untuk mengatur ulang kata sandi.</Text>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -323,7 +293,7 @@ const makeStyles = (c: ThemeColors, isDark: boolean = false) => StyleSheet.creat
   },
   scrollContent: {
     flexGrow: 1,
-    paddingTop: 120,
+    paddingTop: 72,
   },
   formContainer: {
     flex: 1,
@@ -338,7 +308,7 @@ const makeStyles = (c: ThemeColors, isDark: boolean = false) => StyleSheet.creat
     shadowRadius: 24,
     elevation: 8,
     paddingHorizontal: 24,
-    paddingTop: 40,
+    paddingTop: 28,
     paddingBottom: 24,
   },
   title: {
@@ -403,61 +373,8 @@ const makeStyles = (c: ThemeColors, isDark: boolean = false) => StyleSheet.creat
     justifyContent: "center",
     alignItems: "center",
   },
-  optionsRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 24,
-  },
-  checkboxContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  checkbox: {
-    width: 20,
-    height: 20,
-    borderWidth: 1,
-    borderColor: c.borderStrong,
-    borderRadius: 4,
-    marginRight: 8,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: c.card,
-  },
-  checkboxChecked: {
-    backgroundColor: c.primaryAction,
-    borderColor: c.primary,
-  },
-  checkmark: {
-    color: c.onGradient,
-    fontSize: 12,
-    fontWeight: "bold",
-  },
-  checkboxLabel: {
-    fontSize: 14,
-    color: c.text,
-  },
-  forgotPassword: {
-    fontSize: 14,
-    color: c.primary,
-  },
-  loginButton: {
-    marginBottom: 24,
-  },
-  registerContainer: {
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  registerText: {
-    fontSize: 14,
-    color: c.textSecondary,
-  },
-  registerLink: {
-    fontSize: 14,
-    color: c.primary,
-    fontWeight: "500",
-  },
+  loginButton: { marginBottom: 16 },
+  loginHelp: { color: c.textSecondary, fontSize: 13, lineHeight: 19, textAlign: "center" },
   versionText: {
     textAlign: "center",
     color: c.textMuted,

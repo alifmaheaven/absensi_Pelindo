@@ -1,5 +1,5 @@
 import { useThemeColors, useIsDarkTheme, type ThemeColors } from "@/hooks/use-theme-color";
-import { ArrowLeft, ImageIcon } from "@/components/icon";
+import { ImageIcon } from "@/components/icon";
 import TicketSkeleton from "@/components/ticketing/ticket-skeleton";
 import DeviceDrawer from "@/components/ticketing/DeviceDrawer";
 import { useToast } from "@/components/ui/toast";
@@ -57,7 +57,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import ScreenHeader from "@/components/ui/ScreenHeader";
 
 const getNowJakarta = () =>
   new Date().toLocaleString("sv-SE", { timeZone: TIMEZONE });
@@ -366,7 +366,7 @@ useFocusEffect(
       setOwnerFormName(""); setOwnerFormEmail(""); setOwnerFormPhone("");
       setOwnerFormPosition(""); setCreateOwnerVisible(false);
     } catch (err: any) {
-      showToast(err?.response?.data?.message || "Gagal membuat owner", "error");
+      showToast(err?.response?.data?.message || "Gagal menambahkan penanggung jawab", "error");
     } finally {
       setOwnerFormSubmitting(false);
     }
@@ -395,12 +395,12 @@ useFocusEffect(
     if (submittingRef.current) return;
     // Title
     if (!title) {
-      showToast("Masukkan title!", "error");
+      showToast("Masukkan judul kendala.", "error");
       return;
     }
     // Device
     if (!deviceSelected) {
-      showToast("Pilih device!", "error");
+      showToast("Pilih perangkat.", "error");
       return;
     }
     // Attendance - auto from check-in
@@ -410,17 +410,17 @@ useFocusEffect(
     }
     // Severity
     if (!severitySelected) {
-      showToast("Pilih severity!", "error");
+      showToast("Pilih tingkat keparahan.", "error");
       return;
     }
     // Notes
     if (!notes) {
-      showToast("Masukkan description!", "error");
+      showToast("Masukkan deskripsi kendala.", "error");
       return;
     }
     // Validasi gambar wajib minimal 1
     if (images.length === 0) {
-      showToast("Upload minimal 1 gambar sebagai bukti!", "error");
+      showToast("Lampirkan minimal satu foto bukti.", "error");
       return;
     }
 
@@ -491,7 +491,7 @@ useFocusEffect(
           "warning",
         );
       } else {
-        showToast("Berhasil edit ticket!", "success");
+        showToast("Perubahan tiket disimpan.", "success");
       }
 
       useTicketStore.getState().setNeedsRefresh(true);
@@ -499,7 +499,7 @@ useFocusEffect(
     } catch (error) {
       const err = error as THttpErrorResult;
       console.error(err);
-      showToast("Gagal edit ticket!", "error");
+      showToast("Gagal menyimpan perubahan tiket.", "error");
     } finally {
       setLoadingSubmit(false);
       submittingRef.current = false;
@@ -512,29 +512,14 @@ useFocusEffect(
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={{ flex: 1 }}
       >
-        <View style={styles.headerBar}>
-          <SafeAreaView style={styles.headerSafeArea}>
-            <View style={styles.header}>
-              <TouchableOpacity
-                onPress={() => router.back()}
-                style={styles.backButton}
-              >
-                <ArrowLeft color={colors.textStrong} />
-              </TouchableOpacity>
-              <Text style={styles.headerTitle}>Edit Ticketing</Text>
-              <View style={styles.notificationButtonPlaceholder}>
-                {/* Spacer for centering title */}
-                <View style={{ width: 40 }} />
-              </View>
-            </View>
-          </SafeAreaView>
-        </View>
+        <ScreenHeader title="Ubah Tiket" back />
 
         {loadingSkeleton ? (
           <TicketSkeleton />
         ) : (
           <View style={styles.contentContainer}>
             <ScrollView
+              keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
               contentContainerStyle={styles.scrollContent}
             >
@@ -568,28 +553,29 @@ useFocusEffect(
               </View>
 
               {/* Site */}
-              <Text style={styles.sectionTitle}>Site</Text>
+              <Text style={styles.sectionTitle}>Lokasi</Text>
               <View style={styles.dropdownWrapper}>
                 <TouchableOpacity style={styles.selectInputDropdown} onPress={() => setSiteDropdownOpen(p => !p)}>
-                  <Text style={siteSelected ? styles.value : styles.placeholder}>{siteData?.find(s => s.id === siteSelected)?.name || "Pilih Site"}</Text>
-                  <Ionicons name={siteDropdownOpen ? "chevron-up" : "chevron-down"} size={18} />
+                  <Text style={siteSelected ? styles.value : styles.placeholder}>{siteData?.find(s => s.id === siteSelected)?.name || "Pilih lokasi"}</Text>
+                  <Ionicons name={siteDropdownOpen ? "chevron-up" : "chevron-down"} size={18} color={colors.textSecondary} />
                 </TouchableOpacity>
                 {siteDropdownOpen && (
-                  <View style={styles.dropdown}>
+                  <ScrollView style={styles.dropdown} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+                    {!siteData?.length && <Text style={{ padding: 14, color: colors.textSecondary }}>Pilihan belum tersedia.</Text>}
                     {siteData?.map(site => (
                       <TouchableOpacity key={site.id} style={styles.option} onPress={() => { setSiteSelected(site.id); setDeviceDrawerSiteId(site.id); setDeviceDrawerSiteName(site.name); setSiteDropdownOpen(false); }}>
                         <View style={{ width: 20 }}>{siteSelected === site.id && <Ionicons name="checkmark" size={18} color={colors.primary} />}</View>
                         <Text style={styles.optionText}>{site.name}</Text>
                       </TouchableOpacity>
                     ))}
-                  </View>
+                  </ScrollView>
                 )}
               </View>
 
               {!!siteSelected && (
               <>
               {/* Device */}
-              <Text style={styles.sectionTitle}>Device</Text>
+              <Text style={styles.sectionTitle}>Perangkat</Text>
               <View style={styles.dropdownRow}>
                 <View style={styles.dropdownWrapper}>
                   <TouchableOpacity
@@ -600,16 +586,17 @@ useFocusEffect(
                       style={deviceSelected ? styles.value : styles.placeholder}
                     >
                       {deviceData?.find((d) => d.id === deviceSelected)?.name ||
-                        "Select device"}
+                        "Pilih perangkat"}
                     </Text>
                     <Ionicons
                       name={deviceDropdownOpen ? "chevron-up" : "chevron-down"}
-                      size={18}
+                      size={18} color={colors.textSecondary}
                     />
                   </TouchableOpacity>
 
                   {deviceDropdownOpen && (
-                    <View style={styles.dropdown}>
+                    <ScrollView style={styles.dropdown} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+                      {!deviceData?.length && <Text style={{ padding: 14, color: colors.textSecondary }}>Pilihan belum tersedia.</Text>}
                       {deviceData?.map((device) => (
                         <TouchableOpacity
                           key={device.id}
@@ -631,10 +618,11 @@ useFocusEffect(
                           <Text style={styles.optionText}>{device.name}</Text>
                         </TouchableOpacity>
                       ))}
-                    </View>
+                    </ScrollView>
                   )}
                 </View>
                 <TouchableOpacity
+                  accessibilityLabel="Kelola perangkat" accessibilityRole="button"
                   style={styles.addDeviceButton}
                   onPress={() => setDeviceDrawerVisible(true)}
                 >
@@ -655,16 +643,17 @@ useFocusEffect(
                     style={statusSelected ? styles.value : styles.placeholder}
                   >
                     {statusData?.find((d) => d.id === statusSelected)?.name ||
-                      "Select status"}
+                      "Pilih status"}
                   </Text>
                   <Ionicons
                     name={statusDropdownOpen ? "chevron-up" : "chevron-down"}
-                    size={18}
+                    size={18} color={colors.textSecondary}
                   />
                 </TouchableOpacity>
 
                 {statusDropdownOpen && (
-                  <View style={styles.dropdown}>
+                  <ScrollView style={styles.dropdown} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+                    {!statusData?.length && <Text style={{ padding: 14, color: colors.textSecondary }}>Pilihan belum tersedia.</Text>}
                     {statusData?.map((status) => (
                       <TouchableOpacity
                         key={status.id}
@@ -686,12 +675,12 @@ useFocusEffect(
                         <Text style={styles.optionText}>{status.name}</Text>
                       </TouchableOpacity>
                     ))}
-                  </View>
+                  </ScrollView>
                 )}
               </View>
 
               {/* SeveritySelector */}
-              <Text style={styles.sectionTitle}>Severity</Text>
+              <Text style={styles.sectionTitle}>Tingkat Keparahan</Text>
               <SeveritySelector
                 options={severitys}
                 value={severitySelected}
@@ -699,7 +688,7 @@ useFocusEffect(
               />
 
               {/* Incident Owner */}
-              <Text style={styles.sectionTitle}>Incident Owner</Text>
+              <Text style={styles.sectionTitle}>Penanggung Jawab</Text>
               <View style={styles.dropdownRow}>
                 <View style={styles.dropdownWrapper}>
                   <TouchableOpacity
@@ -708,13 +697,14 @@ useFocusEffect(
                   >
                     <Text style={selectedIncidentOwners.length ? styles.value : styles.placeholder}>
                       {selectedIncidentOwners.length > 0
-                        ? `${selectedIncidentOwners.length} owner dipilih`
-                        : "Pilih incident owner"}
+                        ? `${selectedIncidentOwners.length} penanggung jawab dipilih`
+                        : "Pilih penanggung jawab"}
                     </Text>
-                    <Ionicons name={incidentOwnerDropdownOpen ? "chevron-up" : "chevron-down"} size={18} />
+                    <Ionicons name={incidentOwnerDropdownOpen ? "chevron-up" : "chevron-down"} size={18} color={colors.textSecondary} />
                   </TouchableOpacity>
                   {incidentOwnerDropdownOpen && (
-                    <View style={[styles.dropdown, { maxHeight: 200 }]}>
+                    <ScrollView style={styles.dropdown} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+                      {!filteredIncidentOwners?.length && <Text style={{ padding: 14, color: colors.textSecondary }}>Pilihan belum tersedia.</Text>}
                       {filteredIncidentOwners.map((owner) => {
                         const isSelected = selectedIncidentOwners.includes(owner.id);
                         return (
@@ -736,10 +726,10 @@ useFocusEffect(
                           </TouchableOpacity>
                         );
                       })}
-                    </View>
+                    </ScrollView>
                   )}
                 </View>
-                <TouchableOpacity style={styles.addDeviceButton} onPress={() => { setCreateOwnerVisible(true); setIncidentOwnerDropdownOpen(false); }}>
+                <TouchableOpacity accessibilityLabel="Tambah penanggung jawab" accessibilityRole="button" style={styles.addDeviceButton} onPress={() => { setCreateOwnerVisible(true); setIncidentOwnerDropdownOpen(false); }}>
                   <Ionicons name="add" size={24} color={colors.primary} />
                 </TouchableOpacity>
               </View>
@@ -763,11 +753,11 @@ useFocusEffect(
               )}
 
               {/* Description */}
-              <Text style={styles.sectionTitle}>Description</Text>
+              <Text style={styles.sectionTitle}>Deskripsi</Text>
               <View style={styles.notesContainer}>
                 <TextInput
                   style={styles.notesInput}
-                  placeholder="Explain the problem in detail"
+                  placeholder="Jelaskan kendala secara detail"
                   placeholderTextColor={colors.textMuted}
                   multiline
                   numberOfLines={4}
@@ -779,7 +769,7 @@ useFocusEffect(
               </View>
 
               {/* Upload Gambar */}
-              <Text style={styles.sectionTitle}>Upload Gambar</Text>
+              <Text style={styles.sectionTitle}>Foto Bukti (wajib)</Text>
               <View style={styles.imageGrid}>
                 {images.map((image, index) => (
                   <View key={index} style={styles.imagePreviewContainer}>
@@ -831,7 +821,7 @@ useFocusEffect(
                   <ImageIcon color={colors.textMuted} style={styles.uploadButtonIcon} />
                 )}
                 <Text style={styles.uploadButtonText}>
-                  {loadingImage ? "Memproses..." : "Tambah Gambar"}
+                  {loadingImage ? "Memproses..." : "Tambah Foto"}
                 </Text>
               </TouchableOpacity>
 
@@ -875,7 +865,7 @@ useFocusEffect(
                   />
                 ) : null}
                 <Text style={styles.submitButtonText}>
-                  {loadingSubmit ? "Memproses..." : "Submit ticket"}
+                  {loadingSubmit ? "Memproses..." : "Simpan Perubahan"}
                 </Text>
               </TouchableOpacity>
 
@@ -898,12 +888,12 @@ useFocusEffect(
                     };
                     const fieldLabels: Record<string, string> = {
                       title: "Judul", name: "Nama", description: "Deskripsi",
-                      severity_id: "Severity", status_id: "Status", sla_id: "SLA",
+                      severity_id: "Tingkat Keparahan", status_id: "Status", sla_id: "SLA",
                       priority: "Prioritas", device_id: "Perangkat",
-                      attendance_id: "Presensi", user_id: "User", site_id: "Site",
+                      attendance_id: "Presensi", user_id: "Pengguna", site_id: "Lokasi",
                       contract_id: "Kontrak", company_id: "Perusahaan",
                       start_ticket: "Mulai", end_ticket: "Selesai", due_date: "Tenggat",
-                      incident_owner_ids: "Incident Owner",
+                      incident_owner_ids: "Penanggung Jawab",
                     };
                     const formatVal = (v: any) => v === null || v === undefined || v === "" ? "(kosong)" : String(v);
                     const displayValue = (change: any) => ({
@@ -984,7 +974,7 @@ useFocusEffect(
                                     <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
                                       <Text style={styles.commentUserName}>{c.user?.name || "System"}</Text>
                                       <TouchableOpacity onPress={() => setReplyTo({ logId: log.id, commentId: c.id, userName: c.user?.name })}>
-                                        <Text style={{ fontSize: 11, color: colors.primary }}>Reply</Text>
+                                        <Text style={{ fontSize: 11, color: colors.primary }}>Balas</Text>
                                       </TouchableOpacity>
                                     </View>
                                     <Text style={styles.commentText}>{c.comment}</Text>
@@ -1068,7 +1058,7 @@ useFocusEffect(
           >
             <View style={styles.modalContent}>
               <View style={styles.modalIndicator} />
-              <Text style={styles.modalTitle}>Pilih sumber Gambar</Text>
+              <Text style={styles.modalTitle}>Pilih Sumber Foto</Text>
 
               <TouchableOpacity
                 style={[
@@ -1079,7 +1069,7 @@ useFocusEffect(
                 disabled={loadingImage}
               >
                 <Text style={styles.modalButtonTextPrimary}>
-                  Ambil Dari Kamera
+                  Ambil dari Kamera
                 </Text>
               </TouchableOpacity>
 
@@ -1092,7 +1082,7 @@ useFocusEffect(
                 disabled={loadingImage}
               >
                 <Text style={styles.modalButtonTextSecondary}>
-                  Ambil Dari Galeri
+                  Pilih dari Galeri
                 </Text>
               </TouchableOpacity>
 
@@ -1113,7 +1103,7 @@ useFocusEffect(
           <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setCreateOwnerVisible(false)}>
             <View style={styles.modalContent} onStartShouldSetResponder={() => true}>
               <View style={styles.modalIndicator} />
-              <Text style={styles.modalTitle}>Tambah Incident Owner</Text>
+              <Text style={styles.modalTitle}>Tambah Penanggung Jawab</Text>
               <TextInput
                 style={{ backgroundColor: colors.glassCardSubtle, borderWidth: 1, borderColor: colors.glassBorder, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, minHeight: 48, fontSize: 14, color: colors.textStrong, width: '100%', marginBottom: 12 }}
                 placeholder="Nama *"
@@ -1131,14 +1121,14 @@ useFocusEffect(
               />
               <TextInput
                 style={{ backgroundColor: colors.glassCardSubtle, borderWidth: 1, borderColor: colors.glassBorder, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, minHeight: 48, fontSize: 14, color: colors.textStrong, width: '100%', marginBottom: 12 }}
-                placeholder="Phone"
+                placeholder="Nomor Telepon"
                 placeholderTextColor={colors.textMuted}
                 value={ownerFormPhone}
                 onChangeText={setOwnerFormPhone}
               />
               <TextInput
                 style={{ backgroundColor: colors.glassCardSubtle, borderWidth: 1, borderColor: colors.glassBorder, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, minHeight: 48, fontSize: 14, color: colors.textStrong, width: '100%', marginBottom: 12 }}
-                placeholder="Position"
+                placeholder="Jabatan"
                 placeholderTextColor={colors.textMuted}
                 value={ownerFormPosition}
                 onChangeText={setOwnerFormPosition}
@@ -1170,46 +1160,6 @@ useFocusEffect(
 ============================= */
 
 const makeStyles = (c: ThemeColors, isDark: boolean = false) => StyleSheet.create({
-  headerBar: {
-    backgroundColor: c.glassCard,
-    borderBottomWidth: 1,
-    borderBottomColor: c.glassBorder,
-    shadowColor: c.shadowGlass,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: isDark ? 0.25 : 0.04,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  headerSafeArea: {},
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 12,
-  },
-  backButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: c.insetFill,
-    borderWidth: 1,
-    borderColor: c.insetBorder,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    letterSpacing: -0.3,
-    color: c.textStrong,
-  },
-  notificationButtonPlaceholder: {
-    width: 40,
-    height: 40,
-  },
-
   contentContainer: {
     flex: 1,
     backgroundColor: c.background,
@@ -1346,7 +1296,6 @@ const makeStyles = (c: ThemeColors, isDark: boolean = false) => StyleSheet.creat
     color: c.onGradient,
     fontSize: 16,
     fontWeight: "700",
-    textTransform: "capitalize",
     letterSpacing: 0.5,
   },
   submitButtonDisabled: {
@@ -1483,7 +1432,6 @@ const makeStyles = (c: ThemeColors, isDark: boolean = false) => StyleSheet.creat
     flexDirection: "row",
     alignItems: "flex-start",
     gap: 8,
-    marginBottom: 24,
   },
   dropdownWrapper: { position: "relative", flex: 1, marginBottom: 24 },
   addDeviceButton: {
@@ -1512,8 +1460,9 @@ const makeStyles = (c: ThemeColors, isDark: boolean = false) => StyleSheet.creat
   },
 
   dropdown: {
-    position: "absolute",
-    top: 54,
+    marginTop: 6,
+    maxHeight: 220,
+    flexGrow: 0,
     width: "100%",
     backgroundColor: c.glassSheet,
     borderRadius: 16,
@@ -1527,10 +1476,10 @@ const makeStyles = (c: ThemeColors, isDark: boolean = false) => StyleSheet.creat
     elevation: 4,
     zIndex: 10,
   },
-  placeholder: { color: c.textMuted },
-  value: { color: c.textStrong },
+  placeholder: { flexShrink: 1, color: c.textMuted },
+  value: { flexShrink: 1, color: c.textStrong },
   option: { padding: 14, minHeight: 44, flexDirection: "row", alignItems: "center" },
-  optionText: { fontSize: 14, color: c.textStrong },
+  optionText: { flex: 1, fontSize: 14, color: c.textStrong },
 
 
   // History

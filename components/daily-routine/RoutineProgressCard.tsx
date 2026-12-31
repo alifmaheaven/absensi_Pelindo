@@ -207,10 +207,10 @@ export default function RoutineProgressCard({
           <View style={styles.errorIconWrapper}>
             <InfoOutlineRounded width={20} height={20} color={colors.dangerText} />
           </View>
-          <Text style={styles.errorHeaderTitle}>Gagal Memuat Progress</Text>
+          <Text style={styles.errorHeaderTitle}>Gagal Memuat Progres</Text>
         </View>
         <Text style={styles.errorMessageText}>
-          {errorMessage || "Gagal memuat data Daily Routine. Silakan periksa jaringan internet Anda dan coba lagi."}
+          {errorMessage || "Gagal memuat data Rutinitas Harian. Silakan periksa jaringan internet Anda dan coba lagi."}
         </Text>
         {onRefresh ? (
           <TouchableOpacity
@@ -234,7 +234,7 @@ export default function RoutineProgressCard({
             <View style={styles.iconCheckWrapper}>
               <CheckRounded width={14} height={14} color={colors.primary} />
             </View>
-            <Text style={styles.cardTitle}>PROGRESS TUGAS HARI INI</Text>
+            <Text style={styles.cardTitle}>Progres Tugas Hari Ini</Text>
           </View>
           <Text style={styles.dateText}>{dateStr}</Text>
         </View>
@@ -243,7 +243,7 @@ export default function RoutineProgressCard({
             <CheckRounded width={24} height={24} color={colors.successText} />
           </View>
           <Text style={styles.neutralMessageText}>
-            Tidak ada penugasan routine untuk site Anda hari ini. Selamat bertugas!
+            Tidak ada tugas di lokasi Anda hari ini.
           </Text>
           {onRefresh ? (
             <TouchableOpacity
@@ -280,7 +280,7 @@ export default function RoutineProgressCard({
           <View style={styles.iconCheckWrapper}>
             <CheckRounded width={14} height={14} color={colors.primary} />
           </View>
-          <Text style={styles.cardTitle}>PROGRESS TUGAS HARI INI</Text>
+          <Text style={styles.cardTitle}>Progres Tugas Hari Ini</Text>
         </View>
         <Text style={styles.dateText}>{dateStr}</Text>
       </View>
@@ -335,7 +335,7 @@ export default function RoutineProgressCard({
       {summary.totalChecklistItems > 0 && (
         <View style={styles.checklistRow}>
           <Text style={styles.checklistText}>
-            Total Checklist Terpenuhi:{" "}
+            Tugas selesai:{" "}
             <Text style={styles.checklistValue}>
               {summary.checkedChecklistItems} / {summary.totalChecklistItems}{" "}
               Item ({summary.checklistPercentage}%)

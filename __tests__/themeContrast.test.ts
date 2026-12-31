@@ -27,6 +27,21 @@ function contrastRatio(foreground: string, background: string): number {
 }
 
 describe("design token contrast", () => {
+  it("keeps the light home header readable across the gradient", () => {
+    const c = Colors.light;
+    for (const bg of [c.homeTint, c.primarySoft, c.background]) {
+      for (const fg of [c.textStrong, c.primaryText]) {
+        expect(contrastRatio(fg, bg)).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it.each(["light", "dark"] as const)("keeps muted text readable on %s cards", (mode) => {
+    const c = Colors[mode];
+    for (const bg of [c.card, c.surface, c.background]) {
+      expect(contrastRatio(c.textMuted, bg)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
   it.each(["light", "dark"] as const)("keeps white labels readable on %s action fills", (mode) => {
     const colors = Colors[mode];
     const white = colors.onGradient;

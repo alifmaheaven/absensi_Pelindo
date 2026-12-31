@@ -815,12 +815,22 @@ async function uploadLocalImage(
       headers: { "Content-Type": "multipart/form-data" },
       timeout: 30000,
     });
-    const tempLink = tempRes.data?.data?.[0]?.link || tempRes.data?.links?.[0];
-    if (!tempLink) return { status: "error", readUri };
+    // Backend /upload-permanent menerima S3 key/path RELATIF (mis.
+    // "/tmp/attendance/xxx.jpg"), BUKAN URL absolut (link). assertS3KeyWithinPrefixes
+    // menolak URL absolut dengan HTTP 400. Jalur online mengirim path;
+    // lakukan hal yang sama di sini (fallback: turunkan path dari link).
+    const tempData = tempRes.data?.data?.[0] ?? tempRes.data?.[0];
+    const rawTempLink = tempData?.link || tempRes.data?.links?.[0];
+    const tempPath =
+      tempData?.path ||
+      (typeof rawTempLink === "string"
+        ? rawTempLink.replace(/^https?:\/\/[^/]+/i, "")
+        : "");
+    if (!tempPath) return { status: "error", readUri };
 
     // 2. Upload permanent
     const permRes = await apiClient.post("/api/v2/attendance/upload-permanent", {
-      links: [tempLink],
+      links: [tempPath],
     });
     const permFile = permRes.data?.data?.links?.[0] || permRes.data?.links?.[0];
     if (!permFile) return { status: "error", readUri };

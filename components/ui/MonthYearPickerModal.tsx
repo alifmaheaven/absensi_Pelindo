@@ -128,7 +128,7 @@ export default function MonthYearPickerModal({
         <TouchableOpacity style={styles.content} activeOpacity={1}>
           {/* Header */}
           <View style={styles.header}>
-            <View>
+            <View style={{ flex: 1 }}>
               <Text style={styles.title}>{title}</Text>
               <Text style={styles.subtitle}>
                 {MONTH_NAMES[selectedMonth - 1]} {selectedYear}
@@ -176,6 +176,9 @@ export default function MonthYearPickerModal({
               return (
                 <TouchableOpacity
                   key={name}
+                  accessibilityRole="button"
+                  accessibilityLabel={name}
+                  accessibilityState={{ selected: isSelected }}
                   style={[
                     styles.monthItem,
                     isSelected && styles.monthItemSelected,
@@ -191,7 +194,7 @@ export default function MonthYearPickerModal({
                       !isSelected && isCurrent && styles.monthItemTextCurrent,
                     ]}
                   >
-                    {name}
+                    {name.slice(0, 3)}
                   </Text>
                 </TouchableOpacity>
               );
@@ -274,7 +277,7 @@ const makeStyles = (c: ThemeColors) =>
       marginTop: 2,
     },
     closeButton: {
-      padding: 4,
+      width: 44, height: 44, alignItems: "center", justifyContent: "center",
     },
     yearNavRow: {
       flexDirection: "row",
@@ -308,7 +311,9 @@ const makeStyles = (c: ThemeColors) =>
       justifyContent: "space-between",
     },
     monthItem: {
-      width: "31%",
+      flexBasis: "30%",
+      flexGrow: 1,
+      minHeight: 44,
       paddingVertical: 10,
       paddingHorizontal: 4,
       borderRadius: 14,

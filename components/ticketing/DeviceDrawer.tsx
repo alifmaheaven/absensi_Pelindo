@@ -129,23 +129,23 @@ export default function DeviceDrawer({
 
   const handleSubmitForm = async () => {
     if (!formName.trim()) {
-      showToast("Nama device harus diisi", "error");
+      showToast("Nama perangkat harus diisi", "error");
       return;
     }
     if (!formSerial.trim()) {
-      showToast("Serial number harus diisi", "error");
+      showToast("Nomor seri harus diisi", "error");
       return;
     }
     if (!formProductNumber.trim()) {
-      showToast("Product number harus diisi", "error");
+      showToast("Nomor produk harus diisi", "error");
       return;
     }
     if (!formBrand.trim()) {
-      showToast("Brand/Merk harus diisi", "error");
+      showToast("Merek harus diisi", "error");
       return;
     }
     if (!formIp.trim()) {
-      showToast("IP Address harus diisi", "error");
+      showToast("Alamat IP harus diisi", "error");
       return;
     }
     if (!formDesc.trim()) {
@@ -153,7 +153,7 @@ export default function DeviceDrawer({
       return;
     }
     if (!formServiceId) {
-      showToast("Service harus dipilih", "error");
+      showToast("Layanan harus dipilih", "error");
       return;
     }
     setFormSubmitting(true);
@@ -171,12 +171,12 @@ export default function DeviceDrawer({
           description: formDesc.trim(),
           ...(formServiceId ? { service_id: formServiceId } : {}),
         });
-        showToast("Device berhasil diperbarui", "success");
+        showToast("Perangkat berhasil diperbarui", "success");
       } else {
         // Create (device.code sequence is misaligned in production; require a
         // manual code until the sequence is reconciled through an approved DB fix).
         if (!formCode.trim()) {
-          showToast("Kode device harus diisi", "error");
+          showToast("Kode perangkat harus diisi", "error");
           setFormSubmitting(false);
           return;
         }
@@ -211,7 +211,7 @@ export default function DeviceDrawer({
       setEditDevice(null);
       fetchDevices();
     } catch (err: any) {
-      showToast(err?.response?.data?.message || "Gagal menyimpan device", "error");
+      showToast(err?.response?.data?.message || "Gagal menyimpan perangkat", "error");
     } finally {
       setFormSubmitting(false);
     }
@@ -219,7 +219,7 @@ export default function DeviceDrawer({
 
   const handleDelete = (device: ITicketDevice) => {
     Alert.alert(
-      "Hapus Device",
+      "Hapus Perangkat",
       `Yakin ingin menghapus "${device.name}"?`,
       [
         { text: "Batal", style: "cancel" },
@@ -229,7 +229,7 @@ export default function DeviceDrawer({
           onPress: async () => {
             try {
               await axios.delete("/device/", { data: { id: device.id } });
-              showToast("Device berhasil dihapus", "success");
+              showToast("Perangkat berhasil dihapus", "success");
               fetchDevices();
             } catch (err: any) {
               showToast(err?.response?.data?.message || "Gagal menghapus", "error");
@@ -258,7 +258,7 @@ export default function DeviceDrawer({
             <>
               {/* Header */}
               <View style={styles.header}>
-                <Text style={styles.title}>Daftar Device{siteName ? ` ${siteName}` : ''}</Text>
+                <Text style={styles.title}>Daftar Perangkat{siteName ? ` ${siteName}` : ''}</Text>
                 <TouchableOpacity onPress={openAddForm} style={styles.addButton}>
                   <Ionicons name="add-circle" size={22} color={colors.primary} />
                   <Text style={styles.addButtonText}>Tambah Baru</Text>
@@ -275,9 +275,9 @@ export default function DeviceDrawer({
               ) : devices.length === 0 ? (
                 <View style={styles.emptyContainer}>
                   <Ionicons name="hardware-chip-outline" size={48} color={colors.textFaint} />
-                  <Text style={styles.emptyText}>Belum ada device</Text>
+                  <Text style={styles.emptyText}>Belum ada perangkat</Text>
                   <Text style={styles.emptySubtext}>
-                    Tambah device baru untuk site ini
+                    Tambah perangkat baru untuk lokasi ini
                   </Text>
                 </View>
               ) : (
@@ -332,7 +332,7 @@ export default function DeviceDrawer({
               {/* Form Add/Edit */}
               <View style={styles.header}>
                 <Text style={styles.title}>
-                  {editDevice ? "Edit Device" : "Tambah Device Baru"}
+                  {editDevice ? "Edit Perangkat" : "Tambah Perangkat Baru"}
                 </Text>
                 <TouchableOpacity onPress={() => setShowForm(false)} style={styles.cancelButton}>
                   <Text style={styles.cancelText}>Batal</Text>
@@ -344,12 +344,12 @@ export default function DeviceDrawer({
                 showsVerticalScrollIndicator={false}
               >
                 <View style={styles.fieldGroup}>
-                  <Text style={styles.fieldLabel}>Nama Device <Text style={{ color: colors.danger }}>*</Text></Text>
+                  <Text style={styles.fieldLabel}>Nama Perangkat <Text style={{ color: colors.danger }}>*</Text></Text>
                   <TextInput
                     style={styles.input}
                     value={formName}
                     onChangeText={setFormName}
-                    placeholder="Masukkan nama device"
+                    placeholder="Masukkan nama perangkat"
                     placeholderTextColor={colors.textMuted}
                   />
                 </View>
@@ -360,46 +360,46 @@ export default function DeviceDrawer({
                     style={styles.input}
                     value={formCode}
                     onChangeText={setFormCode}
-                    placeholder="Kode device"
+                    placeholder="Kode perangkat"
                     placeholderTextColor={colors.textMuted}
                   />
                 </View>
 
                 <View style={styles.fieldGroup}>
-                  <Text style={styles.fieldLabel}>Brand/Merk <Text style={{ color: colors.danger }}>*</Text></Text>
+                  <Text style={styles.fieldLabel}>Merek <Text style={{ color: colors.danger }}>*</Text></Text>
                   <TextInput
                     style={styles.input}
                     value={formBrand}
                     onChangeText={setFormBrand}
-                    placeholder="Brand device"
+                    placeholder="Merek perangkat"
                     placeholderTextColor={colors.textMuted}
                   />
                 </View>
 
                 <View style={styles.fieldGroup}>
-                  <Text style={styles.fieldLabel}>Serial Number <Text style={{ color: colors.danger }}>*</Text></Text>
+                  <Text style={styles.fieldLabel}>Nomor Seri <Text style={{ color: colors.danger }}>*</Text></Text>
                   <TextInput
                     style={styles.input}
                     value={formSerial}
                     onChangeText={setFormSerial}
-                    placeholder="Serial number"
+                    placeholder="Nomor seri"
                     placeholderTextColor={colors.textMuted}
                   />
                 </View>
 
                 <View style={styles.fieldGroup}>
-                  <Text style={styles.fieldLabel}>Product Number <Text style={{ color: colors.danger }}>*</Text></Text>
+                  <Text style={styles.fieldLabel}>Nomor Produk <Text style={{ color: colors.danger }}>*</Text></Text>
                   <TextInput
                     style={styles.input}
                     value={formProductNumber}
                     onChangeText={setFormProductNumber}
-                    placeholder="Product number"
+                    placeholder="Nomor produk"
                     placeholderTextColor={colors.textMuted}
                   />
                 </View>
 
                 <View style={styles.fieldGroup}>
-                  <Text style={styles.fieldLabel}>IP Address <Text style={{ color: colors.danger }}>*</Text></Text>
+                  <Text style={styles.fieldLabel}>Alamat IP <Text style={{ color: colors.danger }}>*</Text></Text>
                   <TextInput
                     style={styles.input}
                     value={formIp}
@@ -411,14 +411,14 @@ export default function DeviceDrawer({
                 </View>
 
                 <View style={styles.fieldGroup}>
-                  <Text style={styles.fieldLabel}>Service <Text style={{ color: colors.danger }}>*</Text></Text>
+                  <Text style={styles.fieldLabel}>Layanan <Text style={{ color: colors.danger }}>*</Text></Text>
                   <TouchableOpacity
                     style={styles.input}
                     onPress={() => setServiceDropdownOpen(p => !p)}
                   >
                     <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
                       <Text style={formServiceId ? { color: colors.textStrong } : { color: colors.textMuted }}>
-                        {serviceOptions?.find(s => s.id === formServiceId)?.name || "Pilih service"}
+                        {serviceOptions?.find(s => s.id === formServiceId)?.name || "Pilih layanan"}
                       </Text>
                       <Ionicons name={serviceDropdownOpen ? "chevron-up" : "chevron-down"} size={16} color={colors.textMuted} />
                     </View>
@@ -440,7 +440,7 @@ export default function DeviceDrawer({
                     style={[styles.input, styles.textArea]}
                     value={formDesc}
                     onChangeText={setFormDesc}
-                    placeholder="Deskripsi device"
+                    placeholder="Deskripsi perangkat"
                     placeholderTextColor={colors.textMuted}
                     multiline
                     numberOfLines={3}
@@ -460,7 +460,7 @@ export default function DeviceDrawer({
                     <ActivityIndicator size="small" color={colors.onGradient} />
                   ) : (
                     <Text style={styles.submitFormText}>
-                      {editDevice ? "Simpan Perubahan" : "Tambah Device"}
+                      {editDevice ? "Simpan Perubahan" : "Tambah Perangkat"}
                     </Text>
                   )}
                 </TouchableOpacity>
@@ -509,6 +509,7 @@ const makeStyles = (c: ThemeColors, isDark: boolean = false) => StyleSheet.creat
     marginTop: 8,
   },
   title: {
+    flexShrink: 1,
     fontSize: 18,
     fontWeight: "700",
     letterSpacing: -0.3,

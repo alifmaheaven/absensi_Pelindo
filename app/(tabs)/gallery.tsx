@@ -11,9 +11,9 @@ import {
   Alert,
   Modal,
   TextInput,
-  Dimensions,
+  useWindowDimensions,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import ScreenHeader from "@/components/ui/ScreenHeader";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { getFolders, createFolder, updateFolder, deleteFolder } from "@/services/gallery";
@@ -21,15 +21,15 @@ import { IGalleryFolder } from "@/types/gallery";
 import EmptyState from "@/components/ui/EmptyState";
 import { GalleryIcon, InfoOutlineRounded } from "@/components/icon";
 
-const SCREEN_WIDTH = Dimensions.get("window").width;
 const GRID_COLS = 2;
 const GRID_GAP = 12;
-const CARD_SIZE = (SCREEN_WIDTH - GRID_GAP * (GRID_COLS + 1)) / GRID_COLS;
 const PAGE_SIZE = 20;
 
 export default function GalleryScreen() {
   const colors = useThemeColors();
   const tabInset = useTabBarInset();
+  const { width } = useWindowDimensions();
+  const cardSize = (width - GRID_GAP * (GRID_COLS + 1)) / GRID_COLS;
   const [folders, setFolders] = useState<IGalleryFolder[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -178,14 +178,14 @@ export default function GalleryScreen() {
       }
       activeOpacity={0.7}
       style={{
-        width: CARD_SIZE,
+        width: cardSize,
         marginLeft: GRID_GAP,
         marginBottom: GRID_GAP,
         backgroundColor: colors.glassCard || colors.card,
         borderRadius: 20,
         borderWidth: 1,
         borderColor: colors.glassBorder || colors.border,
-        padding: 15,
+        padding: 12,
         shadowColor: "#081730",
         shadowOpacity: 0.08,
         shadowRadius: 10,
@@ -196,8 +196,8 @@ export default function GalleryScreen() {
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" }}>
         <View
           style={{
-            width: 48,
-            height: 48,
+            width: 36,
+            height: 36,
             borderRadius: 14,
             backgroundColor: `${colors.primary}18`,
             borderWidth: 1,
@@ -206,10 +206,11 @@ export default function GalleryScreen() {
             alignItems: "center",
           }}
         >
-          <Ionicons name="folder" size={26} color={colors.primary} />
+          <Ionicons name="folder" size={21} color={colors.primary} />
         </View>
-        <View style={{ flexDirection: "row", gap: 6 }}>
+        <View style={{ flexDirection: "row", gap: 10 }}>
           <TouchableOpacity
+            accessibilityRole="button" accessibilityLabel={`Ubah nama folder ${item.name}`}
             onPress={() => handleOpenRename(item)}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             style={{
@@ -226,6 +227,7 @@ export default function GalleryScreen() {
             <Ionicons name="pencil-outline" size={15} color={colors.primary} />
           </TouchableOpacity>
           <TouchableOpacity
+            accessibilityRole="button" accessibilityLabel={`Hapus folder ${item.name}`}
             onPress={() => handleDelete(item)}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             style={{
@@ -247,48 +249,26 @@ export default function GalleryScreen() {
         {item.name}
       </Text>
       <Text style={{ fontSize: 12, color: colors.textMuted, marginTop: 2, fontWeight: "500", fontVariant: ["tabular-nums"] }}>
-        {item.photo_count || 0} file
+        {item.photo_count || 0} berkas
       </Text>
     </TouchableOpacity>
   );
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
-      <View
-        style={{
-          flexDirection: "row",
-          justifyContent: "space-between",
-          alignItems: "center",
-          paddingHorizontal: 20,
-          paddingVertical: 14,
-          borderBottomWidth: 1,
-          borderBottomColor: colors.border,
-          backgroundColor: colors.glassCard || colors.card,
-        }}
-      >
-        <Text style={{ fontSize: 18, fontWeight: "700", letterSpacing: -0.3, color: colors.textStrong }}>Gallery</Text>
-        {!isAccessDenied && (
-          <TouchableOpacity
-            onPress={() => setShowCreate(true)}
-            style={{
-              backgroundColor: colors.primaryAction,
-              paddingHorizontal: 16,
-              paddingVertical: 8,
-              borderRadius: 12,
-              borderWidth: 1,
-              borderColor: "rgba(255, 255, 255, 0.22)",
-              shadowColor: colors.primary,
-              shadowOffset: { width: 0, height: 2 },
-              shadowOpacity: 0.25,
-              shadowRadius: 6,
-              elevation: 2,
-            }}
-          >
-            <Text style={{ color: colors.onGradient, fontWeight: "700", fontSize: 13, letterSpacing: 0.2 }}>+ Folder</Text>
-          </TouchableOpacity>
-        )}
-      </View>
-
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <ScreenHeader
+        title="Galeri"
+        action={
+          !isAccessDenied && (
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Buat folder"
+              onPress={() => setShowCreate(true)}
+              style={{ backgroundColor: colors.primaryAction, paddingHorizontal: 16, minHeight: 44, justifyContent: "center", borderRadius: 14 }}
+            >
+              <Text style={{ color: colors.onGradient, fontWeight: "700", fontSize: 14 }}>+ Folder</Text>
+            </TouchableOpacity>
+          )
+        }
+      />
       {loading ? (
         <ActivityIndicator size="large" color={colors.primary} style={{ marginTop: 40 }} />
       ) : (
@@ -314,6 +294,7 @@ export default function GalleryScreen() {
           ListEmptyComponent={
             isAccessDenied ? (
               <EmptyState
+                variant="error"
                 title="Akses Ditolak"
                 description={
                   deniedMessage ||
@@ -323,6 +304,7 @@ export default function GalleryScreen() {
               />
             ) : isError ? (
               <EmptyState
+                variant="error"
                 title="Gagal Memuat Galeri"
                 description="Koneksi internet bermasalah atau server tidak merespons. Periksa jaringan Anda dan coba lagi."
                 actionLabel="Coba Lagi"
@@ -343,20 +325,21 @@ export default function GalleryScreen() {
       )}
 
       {/* Create Folder Modal */}
-      <Modal visible={showCreate} transparent animationType="fade">
+      <Modal visible={showCreate} onRequestClose={() => { setShowCreate(false); setNewName(""); }} transparent animationType="fade">
         <View style={{ flex: 1, backgroundColor: colors.overlay, justifyContent: "center", padding: 24 }}>
-          <View style={{ backgroundColor: colors.card, borderRadius: 12, padding: 20 }}>
-            <Text style={{ fontSize: 16, fontWeight: "700", marginBottom: 12 }}>Folder Baru</Text>
+          <View style={{ backgroundColor: colors.card, borderRadius: 24, padding: 20 }}>
+            <Text style={{ color: colors.textStrong, fontSize: 18, fontWeight: "700", marginBottom: 12 }}>Folder Baru</Text>
             <TextInput
               placeholder="Nama folder"
-              placeholderTextColor={colors.textFaint}
+              placeholderTextColor={colors.textMuted}
               value={newName}
               onChangeText={setNewName}
               autoFocus
               style={{
                 borderWidth: 1,
                 borderColor: colors.borderStrong,
-                borderRadius: 8,
+                borderRadius: 14,
+                minHeight: 48,
                 padding: 12,
                 fontSize: 14,
                 color: colors.text,
@@ -365,12 +348,12 @@ export default function GalleryScreen() {
             />
             <View style={{ flexDirection: "row", justifyContent: "flex-end", marginTop: 16, gap: 8 }}>
               <TouchableOpacity onPress={() => { setShowCreate(false); setNewName(""); }}>
-                <Text style={{ padding: 8, color: colors.textSecondary }}>Batal</Text>
+                <Text style={{ padding: 12, minHeight: 44, color: colors.textSecondary }}>Batal</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={handleCreate}
                 disabled={!newName.trim() || creating}
-                style={{ padding: 8 }}
+                style={{ padding: 12, minHeight: 44 }}
               >
                 <Text style={{ color: newName.trim() ? colors.primary : colors.textFaint, fontWeight: "600" }}>
                   {creating ? "Membuat..." : "Buat"}
@@ -382,20 +365,21 @@ export default function GalleryScreen() {
       </Modal>
 
       {/* Rename Folder Modal */}
-      <Modal visible={!!renameTarget} transparent animationType="fade">
+      <Modal visible={!!renameTarget} onRequestClose={() => { setRenameTarget(null); setRenameName(""); }} transparent animationType="fade">
         <View style={{ flex: 1, backgroundColor: colors.overlay, justifyContent: "center", padding: 24 }}>
-          <View style={{ backgroundColor: colors.card, borderRadius: 12, padding: 20 }}>
-            <Text style={{ fontSize: 16, fontWeight: "700", marginBottom: 12 }}>Ubah Nama Folder</Text>
+          <View style={{ backgroundColor: colors.card, borderRadius: 24, padding: 20 }}>
+            <Text style={{ color: colors.textStrong, fontSize: 18, fontWeight: "700", marginBottom: 12 }}>Ubah Nama Folder</Text>
             <TextInput
               placeholder="Nama folder baru"
-              placeholderTextColor={colors.textFaint}
+              placeholderTextColor={colors.textMuted}
               value={renameName}
               onChangeText={setRenameName}
               autoFocus
               style={{
                 borderWidth: 1,
                 borderColor: colors.borderStrong,
-                borderRadius: 8,
+                borderRadius: 14,
+                minHeight: 48,
                 padding: 12,
                 fontSize: 14,
                 color: colors.text,
@@ -404,12 +388,12 @@ export default function GalleryScreen() {
             />
             <View style={{ flexDirection: "row", justifyContent: "flex-end", marginTop: 16, gap: 8 }}>
               <TouchableOpacity onPress={() => { setRenameTarget(null); setRenameName(""); }}>
-                <Text style={{ padding: 8, color: colors.textSecondary }}>Batal</Text>
+                <Text style={{ padding: 12, minHeight: 44, color: colors.textSecondary }}>Batal</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={handleRename}
                 disabled={!renameName.trim() || renaming}
-                style={{ padding: 8 }}
+                style={{ padding: 12, minHeight: 44 }}
               >
                 <Text style={{ color: renameName.trim() ? colors.primary : colors.textFaint, fontWeight: "600" }}>
                   {renaming ? "Menyimpan..." : "Simpan"}
@@ -419,6 +403,6 @@ export default function GalleryScreen() {
           </View>
         </View>
       </Modal>
-    </SafeAreaView>
+    </View>
   );
 }

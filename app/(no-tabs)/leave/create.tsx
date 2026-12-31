@@ -1,5 +1,5 @@
 import { useThemeColors, useIsDarkTheme, type ThemeColors } from "@/hooks/use-theme-color";
-import { ArrowLeft, ImageIcon } from "@/components/icon";
+import { ImageIcon } from "@/components/icon";
 import DatePicker from "@/components/ui/date-picker";
 import { useToast } from "@/components/ui/toast";
 import API from "@/lib/axios";
@@ -18,7 +18,6 @@ import { useAuthStore } from "@/stores/auth";
 import { IAttendanceStatus, THttpErrorResult } from "@/types";
 import { formatAttendanceDate, parseWIBDate } from "@/utils/utils";
 import { Ionicons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { useEffect, useState , useMemo } from "react";
 import {
@@ -35,7 +34,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import ScreenHeader from "@/components/ui/ScreenHeader";
 import ImageViewerModal from "@/components/ImageViewerModal";
 
 const imageUploadService = {
@@ -282,36 +281,16 @@ export default function LeaveScreen() {
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={{ flex: 1 }}
       >
-        <LinearGradient
-          colors={[colors.primaryAction, colors.primaryActionEnd]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.headerGradient}
-        >
-          <SafeAreaView style={styles.headerSafeArea}>
-            <View style={styles.header}>
-              <TouchableOpacity
-                onPress={() => router.back()}
-                style={styles.backButton}
-              >
-                <ArrowLeft color={colors.onGradient} />
-              </TouchableOpacity>
-              <Text style={styles.headerTitle}>Izin/Cuti</Text>
-              <View style={styles.notificationButtonPlaceholder}>
-                {/* Spacer for centering title */}
-                <View style={{ width: 40 }} />
-              </View>
-            </View>
-          </SafeAreaView>
-        </LinearGradient>
+        <ScreenHeader title="Ajukan Izin/Cuti" back />
 
         <View style={styles.contentContainer}>
           <ScrollView
+            keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.scrollContent}
           >
             {/* Attendance Status */}
-            <Text style={styles.sectionTitle}>Attendance Status</Text>
+            <Text style={styles.sectionTitle}>Status Kehadiran</Text>
             <View style={styles.dropdownWrapper}>
               <TouchableOpacity
                 style={styles.selectInputDropdown}
@@ -321,7 +300,7 @@ export default function LeaveScreen() {
                   style={attendanceSelected ? styles.value : styles.placeholder}
                 >
                   {statusData?.find((d) => d.id === attendanceSelected)?.name ||
-                    "Select attendance status"}
+                    "Pilih status kehadiran"}
                 </Text>
                 <Ionicons
                   name={attendanceDropdownOpen ? "chevron-up" : "chevron-down"}
@@ -331,7 +310,8 @@ export default function LeaveScreen() {
               </TouchableOpacity>
 
               {attendanceDropdownOpen && (
-                <View style={styles.dropdown}>
+                <ScrollView style={styles.dropdown} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+                  {!statusData?.length && <Text style={{ padding: 14, color: colors.textSecondary }}>Pilihan belum tersedia.</Text>}
                   {statusData?.map((status) => (
                     <TouchableOpacity
                       key={status.id}
@@ -353,7 +333,7 @@ export default function LeaveScreen() {
                       <Text style={styles.optionText}>{status.name}</Text>
                     </TouchableOpacity>
                   ))}
-                </View>
+                </ScrollView>
               )}
             </View>
 
@@ -361,7 +341,7 @@ export default function LeaveScreen() {
             <Text style={styles.sectionTitle}>Tanggal Izin/Cuti</Text>
             <View style={styles.datePickerRow}>
               {/* Tanggal Mulai */}
-              <View style={{ flex: 1 }}>
+              <View style={styles.dateField}>
                 <Text style={styles.dateFieldLabel}>Mulai</Text>
                 <TouchableOpacity
                   style={styles.dateContainer}
@@ -378,9 +358,9 @@ export default function LeaveScreen() {
               </View>
 
               {/* Tanggal Selesai (Opsional) */}
-              <View style={{ flex: 1 }}>
+              <View style={styles.dateField}>
                 <View style={styles.dateLabelRow}>
-                  <Text style={styles.dateFieldLabel}>s/d (opsional)</Text>
+                  <Text style={styles.dateFieldLabel}>Selesai (opsional)</Text>
                   {endDate ? (
                     <TouchableOpacity
                       onPress={() => setEndDate("")}
@@ -404,7 +384,7 @@ export default function LeaveScreen() {
                   <View style={styles.dateRow}>
                     <Ionicons name="calendar-outline" size={18} color={colors.primary} />
                     <Text style={endDate ? styles.dateValue : styles.datePlaceholder} numberOfLines={1}>
-                      {endDate || "s/d (opsional)"}
+                      {endDate || "Pilih tanggal"}
                     </Text>
                   </View>
                 </TouchableOpacity>
@@ -453,7 +433,7 @@ export default function LeaveScreen() {
 
 
             {/* Notes */}
-            <Text style={styles.sectionTitle}>Notes</Text>
+            <Text style={styles.sectionTitle}>Catatan</Text>
             <View style={styles.notesContainer}>
               <TextInput
                 style={styles.notesInput}
@@ -469,7 +449,7 @@ export default function LeaveScreen() {
             </View>
 
             {/* Upload Gambar */}
-            <Text style={styles.sectionTitle}>Upload Gambar</Text>
+            <Text style={styles.sectionTitle}>Foto Bukti</Text>
             <View style={styles.imageGrid}>
               {images.map((image, index) => (
                 <View key={index} style={styles.imagePreviewContainer}>
@@ -520,7 +500,7 @@ export default function LeaveScreen() {
                 <ImageIcon color={colors.textMuted} style={styles.uploadButtonIcon} />
               )}
               <Text style={styles.uploadButtonText}>
-                {loadingImage ? "Memproses..." : "Tambah Gambar"}
+                {loadingImage ? "Memproses..." : "Ambil Foto"}
               </Text>
             </TouchableOpacity>
 
@@ -541,7 +521,7 @@ export default function LeaveScreen() {
                 />
               ) : null}
               <Text style={styles.submitButtonText}>
-                {loadingSubmit ? "Memproses..." : "Submit Izin/Cuti"}
+                {loadingSubmit ? "Memproses..." : "Kirim Izin/Cuti"}
               </Text>
             </TouchableOpacity>
 
@@ -563,7 +543,7 @@ export default function LeaveScreen() {
           >
             <View style={styles.modalContent}>
               <View style={styles.modalIndicator} />
-              <Text style={styles.modalTitle}>Pilih sumber Gambar</Text>
+              <Text style={styles.modalTitle}>Foto Bukti</Text>
 
               <TouchableOpacity
                 style={[
@@ -574,7 +554,7 @@ export default function LeaveScreen() {
                 disabled={loadingImage}
               >
                 <Text style={styles.modalButtonTextPrimary}>
-                  Ambil Dari Kamera
+                  Ambil dari Kamera
                 </Text>
               </TouchableOpacity>
 
@@ -600,49 +580,9 @@ export default function LeaveScreen() {
 }
 
 const makeStyles = (c: ThemeColors, isDark: boolean = false) => StyleSheet.create({
-  headerGradient: {
-    height: 150, // Tinggi gradient
-    paddingBottom: 30,
-  },
-  headerSafeArea: {
-    flex: 1,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingTop: 10,
-  },
-  backButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: c.glassOnGradient,
-    borderWidth: 1,
-    borderColor: c.glassOnGradientBorder,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: "700",
-    letterSpacing: -0.3,
-    color: c.onGradient,
-  },
-  notificationButtonPlaceholder: {
-    width: 44,
-    height: 44,
-  },
-
   contentContainer: {
     flex: 1,
-    marginTop: -40, // Overlap dengan header
     backgroundColor: c.background,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    borderTopWidth: 1,
-    borderTopColor: c.glassSheetBorder,
     overflow: "hidden",
   },
   scrollContent: {
@@ -675,8 +615,9 @@ const makeStyles = (c: ThemeColors, isDark: boolean = false) => StyleSheet.creat
   },
 
   dropdown: {
-    position: "absolute",
-    top: 54,
+    marginTop: 6,
+    maxHeight: 220,
+    flexGrow: 0,
     width: "100%",
     backgroundColor: c.glassSheet,
     borderRadius: 16,
@@ -690,8 +631,8 @@ const makeStyles = (c: ThemeColors, isDark: boolean = false) => StyleSheet.creat
     shadowRadius: 10,
     elevation: 2,
   },
-  placeholder: { color: c.textMuted },
-  value: { color: c.textStrong, fontWeight: "600" },
+  placeholder: { flexShrink: 1, color: c.textMuted },
+  value: { flexShrink: 1, color: c.textStrong, fontWeight: "600" },
   option: {
     paddingHorizontal: 16,
     paddingVertical: 12,
@@ -699,16 +640,22 @@ const makeStyles = (c: ThemeColors, isDark: boolean = false) => StyleSheet.creat
     flexDirection: "row",
     alignItems: "center",
   },
-  optionText: { fontSize: 14, color: c.textStrong },
+  optionText: { flex: 1, fontSize: 14, color: c.textStrong },
 
   // Date Input & Range (R-LZ-3)
   datePickerRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     gap: 12,
     marginBottom: 8,
   },
+  dateField: {
+    flexGrow: 1,
+    flexBasis: 150,
+  },
   dateLabelRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     justifyContent: "space-between",
     alignItems: "center",
   },
@@ -885,7 +832,6 @@ const makeStyles = (c: ThemeColors, isDark: boolean = false) => StyleSheet.creat
     color: c.onGradient,
     fontSize: 16,
     fontWeight: "700",
-    textTransform: "capitalize",
     letterSpacing: -0.2,
   },
   submitButtonDisabled: {

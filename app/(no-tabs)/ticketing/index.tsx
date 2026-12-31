@@ -1,5 +1,5 @@
 import { useThemeColors, useIsDarkTheme, type ThemeColors } from "@/hooks/use-theme-color";
-import { ArrowLeft, Device, InfoOutlineRounded, Ticket } from "@/components/icon";
+import { Device, InfoOutlineRounded, Ticket } from "@/components/icon";
 import EmptyState from "@/components/ui/EmptyState";
 import InteractiveButton from "@/components/ui/InteractiveButton";
 import StandardSkeleton from "@/components/ui/StandardSkeleton";
@@ -29,7 +29,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import ScreenHeader from "@/components/ui/ScreenHeader";
 
 /* ================= TYPES ================= */
 
@@ -168,7 +168,7 @@ const TicketingScreen = () => {
 
       setTicketMeta((prev) => {
         const nextPage = prev.page + 1;
-        if (nextPage >= (meta?.total_pages || 0)) {
+        if (nextPage > (meta?.total_pages || 0)) {
           setHasMore(false);
         }
         return {
@@ -306,29 +306,7 @@ const TicketingScreen = () => {
   return (
     <View style={styles.container}>
       {/* Header */}
-      <View style={styles.headerBar}>
-        <SafeAreaView>
-          <View style={styles.header}>
-            <TouchableOpacity
-              onPress={() => {
-                if (router.canGoBack()) {
-                  router.back();
-                } else {
-                  router.replace("/(tabs)");
-                }
-              }}
-              style={styles.backButton}
-              hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
-            >
-              <ArrowLeft color={colors.textStrong} />
-            </TouchableOpacity>
-
-            <Text style={styles.headerTitle}>Tiket Kendala</Text>
-
-            <View style={{ width: 38 }} />
-          </View>
-        </SafeAreaView>
-      </View>
+      <ScreenHeader title="Tiket Kendala" back />
 
       {/* Content */}
       <View style={styles.card}>
@@ -414,7 +392,7 @@ const TicketingScreen = () => {
           )}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={ticketDatas.length === 0 ? { flexGrow: 1, justifyContent: "center", paddingBottom: 24 } : { paddingBottom: 24 }}
-          onEndReached={handleGetTicketList}
+          onEndReached={ticketDatas.length && !isError ? handleGetTicketList : undefined}
           onEndReachedThreshold={0.5}
           refreshing={refreshing}
           onRefresh={handleRefresh}
@@ -530,44 +508,6 @@ const makeStyles = (c: ThemeColors, isDark: boolean = false) => StyleSheet.creat
   container: {
     flex: 1,
     backgroundColor: c.background,
-  },
-
-  headerBar: {
-    backgroundColor: c.glassCard,
-    borderBottomWidth: 1,
-    borderBottomColor: c.glassBorder,
-    shadowColor: c.shadowGlass,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: isDark ? 0.25 : 0.04,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: 12,
-  },
-
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    letterSpacing: -0.3,
-    color: c.textStrong,
-  },
-
-  backButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: c.insetFill,
-    borderWidth: 1,
-    borderColor: c.insetBorder,
-    justifyContent: "center",
-    alignItems: "center",
   },
 
   card: {

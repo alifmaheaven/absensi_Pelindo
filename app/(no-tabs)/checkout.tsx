@@ -1,5 +1,5 @@
 import { useThemeColors, useIsDarkTheme, type ThemeColors } from "@/hooks/use-theme-color";
-import { ArrowLeft, ImageIcon, InfoOutlineRounded } from "@/components/icon";
+import { ImageIcon, InfoOutlineRounded } from "@/components/icon";
 import { MapEmbed } from "@/components/ui/map-embed";
 import { useToast } from "@/components/ui/toast";
 import {
@@ -33,7 +33,6 @@ import NetInfo from "@react-native-community/netinfo";
 import { queueOfflineCheckOut, queueOfflineEvidence } from "@/lib/offlineQueue";
 import { removePersistedEvidence } from "@/lib/evidenceStorage";
 import { Ionicons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import * as Location from "expo-location";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState , useMemo } from "react";
@@ -52,8 +51,9 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import ScreenHeader from "@/components/ui/ScreenHeader";
 import ImageViewerModal from "@/components/ImageViewerModal";
+import AttendanceCameraModal from "@/components/attendance/AttendanceCameraModal";
 
 const BASE_URL = process.env.EXPO_PUBLIC_API_URL;
 
@@ -137,7 +137,7 @@ export default function CheckoutScreen() {
     images,
     loadingImage,
     isModalVisible,
-    pickImage,
+    addCapturedImage,
     removeImage,
     openModal,
     closeModal,
@@ -554,29 +554,7 @@ export default function CheckoutScreen() {
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={{ flex: 1 }}
       >
-        <LinearGradient
-          colors={[colors.primaryAction, colors.primaryActionEnd]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.headerGradient}
-        >
-          <SafeAreaView style={styles.headerSafeArea}>
-            <View style={styles.header}>
-              <TouchableOpacity
-                onPress={() => router.back()}
-                style={styles.backButton}
-                accessibilityRole="button"
-                accessibilityLabel="Kembali"
-              >
-                <ArrowLeft color={colors.onGradient} />
-              </TouchableOpacity>
-              <Text style={styles.headerTitle}>Check Out</Text>
-              <View style={styles.notificationButtonPlaceholder}>
-                <View style={{ width: 40 }} />
-              </View>
-            </View>
-          </SafeAreaView>
-        </LinearGradient>
+        <ScreenHeader title="Check Out" back />
 
         <View style={styles.contentContainer}>
           {isCompletedShift ? (
@@ -624,6 +602,7 @@ export default function CheckoutScreen() {
             </View>
           ) : (
           <ScrollView
+            keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.scrollContent}
           >
@@ -666,7 +645,7 @@ export default function CheckoutScreen() {
                 <MapEmbed location={location} />
               )}
               <View style={styles.locationOverlay}>
-                <Text style={styles.locationOverlayText}>{location ? `${location.coords.latitude.toFixed(6)}, ${location.coords.longitude.toFixed(6)}` : "Menunggu..."}</Text>
+                <Text style={styles.locationOverlayText}>{location ? `${location.coords.latitude.toFixed(6)}, ${location.coords.longitude.toFixed(6)}` : locationFailure ? "Lokasi belum tersedia" : "Menunggu..."}</Text>
               </View>
             </View>
 
@@ -816,8 +795,8 @@ export default function CheckoutScreen() {
 
             {/* Foto Bukti Check Out (Wajib - Hanya via Kamera) */}
             <View style={styles.requiredSectionHeader}>
-              <Text style={styles.sectionTitle}>Bukti Foto Check Out</Text>
-              <Text style={styles.requiredBadge}>* Wajib (Kamera)</Text>
+              <Text style={styles.sectionTitle}>Foto Check Out</Text>
+              <Text style={styles.requiredBadge}>Wajib</Text>
             </View>
 
             {newCheckoutImages.length > 0 && (
@@ -875,7 +854,7 @@ export default function CheckoutScreen() {
                 <ImageIcon color={colors.textMuted} style={styles.uploadButtonIcon} />
               )}
               <Text style={styles.uploadButtonText}>
-                {loadingImage ? "Memproses..." : "Tambah Foto Check Out"}
+                {loadingImage ? "Memproses..." : "Ambil Foto Check Out"}
               </Text>
             </TouchableOpacity>
 
@@ -896,7 +875,7 @@ export default function CheckoutScreen() {
                 />
               ) : null}
               <Text style={styles.submitButtonText}>
-                {loadingSubmit ? "Memproses..." : "Submit check out"}
+                {loadingSubmit ? "Memproses..." : "Kirim Check Out"}
               </Text>
             </TouchableOpacity>
 
@@ -905,44 +884,16 @@ export default function CheckoutScreen() {
         )}
         </View>
 
-        {/* Image Picker Modal (Gallery option hidden - Camera only) */}
-        <Modal
+        {/* Anti-spoofing Attendance Camera Modal with Tilt Sensor & Front Camera Lock */}
+        <AttendanceCameraModal
           visible={isModalVisible}
-          transparent={true}
-          animationType="fade"
-          onRequestClose={closeModal}
-        >
-          <TouchableOpacity
-            style={styles.modalOverlay}
-            activeOpacity={1}
-            onPress={closeModal}
-          >
-            <View style={styles.modalContent}>
-              <View style={styles.modalIndicator} />
-              <Text style={styles.modalTitle}>Pilih sumber Gambar</Text>
-
-              <TouchableOpacity
-                style={[
-                  styles.modalButtonPrimary,
-                  { opacity: loadingImage ? 0.7 : 1 },
-                ]}
-                onPress={() => pickImage("camera", uploadService)}
-                disabled={loadingImage}
-              >
-                <Text style={styles.modalButtonTextPrimary}>
-                  Ambil Dari Kamera
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.modalButtonCancel}
-                onPress={closeModal}
-              >
-                <Text style={styles.modalButtonTextCancel}>Kembali</Text>
-              </TouchableOpacity>
-            </View>
-          </TouchableOpacity>
-        </Modal>
+          onClose={closeModal}
+          onCapture={(uri) => {
+            closeModal();
+            void addCapturedImage(uri, uploadService);
+          }}
+          loading={loadingImage}
+        />
 
         {/* Image Preview Modal */}
         <ImageViewerModal visible={!!previewImage} uri={previewImage} onClose={() => setPreviewImage(null)} />
@@ -969,13 +920,7 @@ const actionShadow = (c: ThemeColors) => ({
 });
 
 const makeStyles = (c: ThemeColors, isDark: boolean = false) => StyleSheet.create({
-  headerGradient: { height: 150, paddingBottom: 30 },
-  headerSafeArea: { flex: 1 },
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingTop: 10 },
-  backButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.glassOnGradient, borderWidth: 1, borderColor: c.glassOnGradientBorder, justifyContent: "center", alignItems: "center" },
-  headerTitle: { fontSize: 20, fontWeight: "700", letterSpacing: -0.3, color: c.onGradient },
-  notificationButtonPlaceholder: { width: 44, height: 44 },
-  contentContainer: { flex: 1, marginTop: -40, backgroundColor: c.background, borderTopLeftRadius: 30, borderTopRightRadius: 30, borderTopWidth: 1, borderTopColor: c.glassSheetBorder, overflow: "hidden" },
+  contentContainer: { flex: 1, backgroundColor: c.background, overflow: "hidden" },
   scrollContent: { paddingHorizontal: 16, paddingTop: 18, paddingBottom: 32 },
   mapContainer: { height: 180, borderRadius: 18, overflow: "hidden", marginBottom: 16, backgroundColor: c.glassCard, borderWidth: 1, borderColor: c.glassBorder, ...glassShadow(c, isDark) },
   map: { width: "100%", height: "100%" },
@@ -1023,7 +968,7 @@ const makeStyles = (c: ThemeColors, isDark: boolean = false) => StyleSheet.creat
   uploadButtonIcon: { marginRight: 8, fontSize: 18 },
   uploadButtonText: { fontSize: 14, color: c.primary, fontWeight: "700" },
   submitButton: { display: "flex", flexDirection: "row", justifyContent: "center", backgroundColor: c.primaryAction, borderRadius: 14, borderWidth: 1, borderColor: c.glassOnGradientBorder, paddingVertical: 16, minHeight: 52, alignItems: "center", ...actionShadow(c) },
-  submitButtonText: { color: c.onGradient, fontSize: 16, fontWeight: "700", textTransform: "capitalize", letterSpacing: 0.3 },
+  submitButtonText: { color: c.onGradient, fontSize: 16, fontWeight: "700", letterSpacing: 0.3 },
   submitButtonDisabled: { opacity: 0.7 },
   uploadButtonDisabled: { opacity: 0.7, backgroundColor: c.glassCardSubtle },
   imageLoadingOverlay: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.overlay, justifyContent: "center", alignItems: "center" },

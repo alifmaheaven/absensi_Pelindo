@@ -1,8 +1,7 @@
 import { useThemeColors, useIsDarkTheme, type ThemeColors } from "@/hooks/use-theme-color";
-import { ArrowLeft, EyeOutline, EyeOffOutline } from "@/components/icon";
+import { EyeOutline, EyeOffOutline } from "@/components/icon";
 import { useToast } from "@/components/ui/toast";
 import { changePassword } from "@/services/auth";
-import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { useState , useMemo } from "react";
 import {
@@ -16,7 +15,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import ScreenHeader from "@/components/ui/ScreenHeader";
 import { Ionicons } from "@expo/vector-icons";
 
 export default function ChangePasswordScreen() {
@@ -34,26 +33,26 @@ export default function ChangePasswordScreen() {
 
   const handleSave = async () => {
     if (!oldPassword.trim()) {
-      showToast("Password lama harus diisi", "error");
+      showToast("Kata sandi lama harus diisi", "error");
       return;
     }
     if (!newPassword.trim()) {
-      showToast("Password baru harus diisi", "error");
+      showToast("Kata sandi baru harus diisi", "error");
       return;
     }
     if (newPassword.length < 8) {
-      showToast("Password baru minimal 8 karakter", "error");
+      showToast("Kata sandi baru minimal 8 karakter", "error");
       return;
     }
     if (newPassword !== confirmPassword) {
-      showToast("Konfirmasi password tidak sesuai", "error");
+      showToast("Konfirmasi kata sandi tidak sesuai", "error");
       return;
     }
 
     setLoading(true);
     try {
       await changePassword({ old_password: oldPassword, new_password: newPassword });
-      showToast("Password berhasil diubah", "success");
+      showToast("Kata sandi berhasil diubah", "success");
       router.back();
     } catch (error: any) {
       showToast(error?.message || "Gagal mengubah password", "error");
@@ -64,32 +63,14 @@ export default function ChangePasswordScreen() {
 
   return (
     <View style={styles.container}>
-      <LinearGradient
-        colors={[colors.primaryAction, colors.primaryActionEnd]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.headerGradient}
-      >
-        <SafeAreaView style={{ flex: 1 }}>
-          <View style={styles.header}>
-            <TouchableOpacity
-              onPress={() => router.back()}
-              style={styles.backButton}
-              hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
-            >
-              <ArrowLeft color={colors.onGradient} />
-            </TouchableOpacity>
-            <Text style={styles.headerTitle}>Ubah Password</Text>
-            <View style={{ width: 60 }} />
-          </View>
-        </SafeAreaView>
-      </LinearGradient>
+      <ScreenHeader title="Ubah Kata Sandi" back />
 
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={{ flex: 1 }}
       >
         <ScrollView
+          keyboardShouldPersistTaps="handled"
           style={styles.content}
           contentContainerStyle={{ paddingBottom: 40 }}
           showsVerticalScrollIndicator={false}
@@ -100,26 +81,26 @@ export default function ChangePasswordScreen() {
               <Ionicons name="lock-closed" size={32} color={colors.primary} />
             </View>
             <Text style={styles.iconDescription}>
-              Masukkan password baru Anda
+              Masukkan kata sandi baru Anda
             </Text>
           </View>
 
           {/* Form */}
           <View style={styles.formCard}>
             <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Password Lama</Text>
+              <Text style={styles.fieldLabel}>Kata Sandi Lama</Text>
               <TextInput
                 style={styles.input}
                 value={oldPassword}
                 onChangeText={setOldPassword}
-                placeholder="Masukkan password lama"
+                placeholder="Masukkan kata sandi lama"
                 placeholderTextColor={colors.textMuted}
                 secureTextEntry={!showPassword}
               />
             </View>
 
             <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Password Baru</Text>
+              <Text style={styles.fieldLabel}>Kata Sandi Baru</Text>
               <TextInput
                 style={styles.input}
                 value={newPassword}
@@ -131,12 +112,12 @@ export default function ChangePasswordScreen() {
             </View>
 
             <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Konfirmasi Password Baru</Text>
+              <Text style={styles.fieldLabel}>Konfirmasi Kata Sandi Baru</Text>
               <TextInput
                 style={styles.input}
                 value={confirmPassword}
                 onChangeText={setConfirmPassword}
-                placeholder="Ulangi password baru"
+                placeholder="Ulangi kata sandi baru"
                 placeholderTextColor={colors.textMuted}
                 secureTextEntry={!showPassword}
               />
@@ -147,7 +128,7 @@ export default function ChangePasswordScreen() {
               onPress={() => setShowPassword(!showPassword)}
             >
               <Text style={styles.showPasswordText}>
-                {showPassword ? "Sembunyikan" : "Tampilkan"} Password
+                {showPassword ? "Sembunyikan" : "Tampilkan"} Kata Sandi
               </Text>
             </TouchableOpacity>
           </View>
@@ -161,7 +142,7 @@ export default function ChangePasswordScreen() {
             {loading ? (
               <ActivityIndicator size="small" color={colors.onGradient} />
             ) : (
-              <Text style={styles.saveButtonText}>Simpan Password</Text>
+              <Text style={styles.saveButtonText}>Simpan Kata Sandi</Text>
             )}
           </TouchableOpacity>
         </ScrollView>
@@ -175,39 +156,9 @@ const makeStyles = (c: ThemeColors, isDark: boolean = false) => StyleSheet.creat
     flex: 1,
     backgroundColor: c.background,
   },
-  headerGradient: {
-    height: 140,
-    paddingBottom: 30,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingTop: 10,
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    letterSpacing: -0.3,
-    color: c.onGradient,
-  },
-  backButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: c.glassOnGradient,
-    borderWidth: 1,
-    borderColor: c.glassOnGradientBorder,
-    justifyContent: "center",
-    alignItems: "center",
-  },
   content: {
     flex: 1,
-    marginTop: -20,
     backgroundColor: c.background,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
     paddingHorizontal: 16,
     paddingTop: 16,
   },

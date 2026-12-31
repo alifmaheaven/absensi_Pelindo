@@ -22,7 +22,6 @@
  */
 
 import * as FileSystem from "expo-file-system/legacy";
-import * as MediaLibrary from "expo-media-library";
 import * as Sharing from "expo-sharing";
 import { Platform } from "react-native";
 import {
@@ -168,6 +167,8 @@ export async function downloadGalleryFile(params: {
 async function saveImageToMediaLibrary(uri: string): Promise<boolean> {
   if (Platform.OS === "web") return false;
   try {
+    // Metro memuat modul native hanya ketika pengguna menyimpan gambar.
+    const MediaLibrary: typeof import("expo-media-library") = require("expo-media-library");
     const current = await MediaLibrary.getPermissionsAsync(true);
     let granted = current.granted;
     if (!granted && current.canAskAgain) {

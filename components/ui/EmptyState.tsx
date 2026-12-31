@@ -44,6 +44,7 @@ export default function EmptyState({
         <TouchableOpacity
           style={[styles.actionButton, isError && styles.outlineBtn]}
           activeOpacity={0.8}
+          accessibilityRole="button"
           onPress={onAction}
         >
           {isError ? (

@@ -83,7 +83,7 @@ const FILTER_CHIPS: { id: FilterCategory; label: string }[] = [
   { id: "izin", label: "Izin" },
   { id: "cuti", label: "Cuti" },
   { id: "disetujui", label: "Disetujui" },
-  { id: "pending", label: "Pending" },
+  { id: "pending", label: "Menunggu" },
   { id: "ditolak", label: "Ditolak" },
 ];
 
@@ -577,7 +577,7 @@ export default function IzinScreen() {
 
             <View style={styles.headerRightWrap}>
               <StatusBadge
-                label={item.status}
+                label={item.status === "Pending" ? "Menunggu" : item.status}
                 tone={getStatusTone(item.status)}
                 size="small"
               />
@@ -629,7 +629,7 @@ export default function IzinScreen() {
 
   return (
     <ScreenContainer
-      title="Izin / Cuti"
+      title="Izin/Cuti"
       subtitle="Kelola pengajuan izin dan cuti kerja"
       refreshing={refreshing}
       onRefresh={() => {
@@ -639,7 +639,7 @@ export default function IzinScreen() {
     >
       {/* Apply Button */}
       <InteractiveButton
-        title="Ajukan Izin / Cuti"
+        title="Ajukan Izin/Cuti"
         icon={
           <Ionicons
             name="add"
@@ -782,7 +782,7 @@ export default function IzinScreen() {
                   >
                     <Text style={styles.detailLabel}>Status</Text>
                     <StatusBadge
-                      label={detailItem.status}
+                      label={detailItem.status === "Pending" ? "Menunggu" : detailItem.status}
                       tone={getStatusTone(detailItem.status)}
                       size="medium"
                     />
@@ -1013,7 +1013,7 @@ export default function IzinScreen() {
         >
           <View style={styles.modalContent}>
             <View style={styles.modalIndicator} />
-            <Text style={styles.modalTitle}>Pilih Sumber Gambar</Text>
+            <Text style={styles.modalTitle}>Pilih Sumber Foto</Text>
             <TouchableOpacity
               style={[
                 styles.sourceBtnPrimary,
@@ -1022,7 +1022,7 @@ export default function IzinScreen() {
               onPress={() => pickImage("camera", imageUploadService)}
               disabled={loadingImage}
             >
-              <Text style={styles.sourceBtnTextPrimary}>Ambil Dari Kamera</Text>
+              <Text style={styles.sourceBtnTextPrimary}>Ambil dari Kamera</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[
@@ -1032,7 +1032,7 @@ export default function IzinScreen() {
               onPress={() => pickImage("gallery", imageUploadService)}
               disabled={loadingImage}
             >
-              <Text style={styles.sourceBtnTextSecondary}>Ambil Dari Galeri</Text>
+              <Text style={styles.sourceBtnTextSecondary}>Pilih dari Galeri</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.sourceBtnCancel}

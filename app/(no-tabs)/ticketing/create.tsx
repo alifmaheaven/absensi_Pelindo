@@ -1,5 +1,5 @@
 import { useThemeColors, useIsDarkTheme, type ThemeColors } from "@/hooks/use-theme-color";
-import { ArrowLeft, ImageIcon, InfoOutlineRounded } from "@/components/icon";
+import { ImageIcon, InfoOutlineRounded } from "@/components/icon";
 import TicketSkeleton from "@/components/ticketing/ticket-skeleton";
 import DeviceDrawer from "@/components/ticketing/DeviceDrawer";
 import { useToast } from "@/components/ui/toast";
@@ -49,7 +49,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import ScreenHeader from "@/components/ui/ScreenHeader";
 
 const imageUploadService = {
   uploadTemp: uploadEvidtmp,
@@ -229,17 +229,17 @@ export default function TicketingCreateScreen() {
     if (submittingRef.current) return;
     // Title
     if (!title) {
-      showToast("Masukkan title!", "error");
+      showToast("Masukkan judul kendala.", "error");
       return;
     }
     // Site
     if (!siteSelected) {
-      showToast("Pilih site!", "error");
+      showToast("Pilih lokasi.", "error");
       return;
     }
     // Device
     if (!deviceSelected) {
-      showToast("Pilih device!", "error");
+      showToast("Pilih perangkat.", "error");
       return;
     }
     // Attendance - auto from check-in
@@ -249,17 +249,17 @@ export default function TicketingCreateScreen() {
     }
     // Severity
     if (!severitySelected) {
-      showToast("Pilih severity!", "error");
+      showToast("Pilih tingkat keparahan.", "error");
       return;
     }
     // Notes
     if (!notes) {
-      showToast("Masukkan description!", "error");
+      showToast("Masukkan deskripsi kendala.", "error");
       return;
     }
     // Validasi gambar wajib minimal 1
     if (images.length === 0) {
-      showToast("Upload minimal 1 gambar sebagai bukti!", "error");
+      showToast("Lampirkan minimal satu foto bukti.", "error");
       return;
     }
 
@@ -320,7 +320,7 @@ export default function TicketingCreateScreen() {
         await api.post(`/ticket/${ticketRes.data.id}/log`, { action: 'FILE_ATTACH', field_changes: changes }).catch(() => {});
       }
 
-      showToast("Berhasil create ticket!", "success");
+      showToast("Tiket berhasil dibuat.", "success");
 
       router.replace("/ticketing");
     } catch (error) {
@@ -361,7 +361,7 @@ export default function TicketingCreateScreen() {
       setOwnerFormName(""); setOwnerFormEmail(""); setOwnerFormPhone("");
       setOwnerFormPosition(""); setCreateOwnerVisible(false);
     } catch (err: any) {
-      showToast(err?.response?.data?.message || "Gagal membuat owner", "error");
+      showToast(err?.response?.data?.message || "Gagal menambahkan penanggung jawab", "error");
     } finally {
       setOwnerFormSubmitting(false);
     }
@@ -373,36 +373,19 @@ export default function TicketingCreateScreen() {
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={{ flex: 1 }}
       >
-        <View style={styles.headerBar}>
-          <SafeAreaView style={styles.headerSafeArea}>
-            <View style={styles.header}>
-              <TouchableOpacity
-                onPress={() => router.back()}
-                style={styles.backButton}
-              >
-                <ArrowLeft color={colors.textStrong} />
-              </TouchableOpacity>
-              <Text style={styles.headerTitle}>Create New Ticketing</Text>
-              <View style={styles.notificationButtonPlaceholder}>
-                {/* Spacer for centering title */}
-                <View style={{ width: 40 }} />
-              </View>
-            </View>
-          </SafeAreaView>
-        </View>
+        <ScreenHeader title="Buat Tiket Baru" back />
 
         {loadingSkeleton ? (
           <TicketSkeleton />
         ) : (
           <View style={styles.contentContainer}>
             <ScrollView
+              keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
               contentContainerStyle={styles.scrollContent}
             >
-              {/* Select Location */}
-              <Text style={styles.sectionTitle}>Create New Ticket</Text>
               <Text style={styles.sectionDescription}>
-                Manage and track all your IT support tickets
+                Jelaskan kendala dan lampirkan foto bukti.
               </Text>
 
               <View
@@ -415,11 +398,11 @@ export default function TicketingCreateScreen() {
               />
 
               {/* Notes */}
-              <Text style={styles.sectionTitle}>Title</Text>
+              <Text style={styles.sectionTitle}>Judul Kendala</Text>
               <View style={styles.titleContainer}>
                 <TextInput
                   style={styles.titleInput}
-                  placeholder="Enter Problem Title"
+                  placeholder="Masukkan judul kendala"
                   placeholderTextColor={colors.textMuted}
                   value={title}
                   onChangeText={setTitle}
@@ -429,7 +412,7 @@ export default function TicketingCreateScreen() {
               </View>
 
               {/* Site */}
-              <Text style={styles.sectionTitle}>Site</Text>
+              <Text style={styles.sectionTitle}>Lokasi</Text>
               <View style={styles.dropdownWrapper}>
                 <TouchableOpacity
                   style={styles.selectInputDropdown}
@@ -439,16 +422,17 @@ export default function TicketingCreateScreen() {
                     style={siteSelected ? styles.value : styles.placeholder}
                   >
                     {siteData?.find((s) => s.id === siteSelected)?.name ||
-                      "Pilih Site"}
+                      "Pilih lokasi"}
                   </Text>
                   <Ionicons
                     name={siteDropdownOpen ? "chevron-up" : "chevron-down"}
-                    size={18}
+                    size={18} color={colors.textSecondary}
                   />
                 </TouchableOpacity>
 
                 {siteDropdownOpen && (
-                  <View style={styles.dropdown}>
+                  <ScrollView style={styles.dropdown} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+                    {!siteData?.length && <Text style={{ padding: 14, color: colors.textSecondary }}>Pilihan belum tersedia.</Text>}
                     {siteData?.map((site) => (
                       <TouchableOpacity
                         key={site.id}
@@ -472,14 +456,14 @@ export default function TicketingCreateScreen() {
                         <Text style={styles.optionText}>{site.name}</Text>
                       </TouchableOpacity>
                     ))}
-                  </View>
+                  </ScrollView>
                 )}
               </View>
 
               {!!siteSelected && (
               <>
               {/* Device */}
-              <Text style={styles.sectionTitle}>Device</Text>
+              <Text style={styles.sectionTitle}>Perangkat</Text>
               <View style={styles.dropdownRow}>
                 <View style={styles.dropdownWrapper}>
                   <TouchableOpacity
@@ -490,16 +474,17 @@ export default function TicketingCreateScreen() {
                       style={deviceSelected ? styles.value : styles.placeholder}
                     >
                       {deviceData?.find((d) => d.id === deviceSelected)?.name ||
-                        "Select device"}
+                        "Pilih perangkat"}
                     </Text>
                     <Ionicons
                       name={deviceDropdownOpen ? "chevron-up" : "chevron-down"}
-                      size={18}
+                      size={18} color={colors.textSecondary}
                     />
                   </TouchableOpacity>
 
                   {deviceDropdownOpen && (
-                    <View style={styles.dropdown}>
+                    <ScrollView style={styles.dropdown} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+                      {!deviceData?.length && <Text style={{ padding: 14, color: colors.textSecondary }}>Pilihan belum tersedia.</Text>}
                       {deviceData?.map((device) => (
                         <TouchableOpacity
                           key={device.id}
@@ -521,10 +506,11 @@ export default function TicketingCreateScreen() {
                           <Text style={styles.optionText}>{device.name}</Text>
                         </TouchableOpacity>
                       ))}
-                    </View>
+                    </ScrollView>
                   )}
                 </View>
                 <TouchableOpacity
+                  accessibilityLabel="Kelola perangkat" accessibilityRole="button"
                   style={styles.addDeviceButton}
                   onPress={() => setDeviceDrawerVisible(true)}
                 >
@@ -554,11 +540,11 @@ export default function TicketingCreateScreen() {
                         {attendanceOptions.find((a) => a.id === attendanceSelected)?.name || "Pilih sesi check-in"}
                       </Text>
                     </View>
-                    <Ionicons name={attendanceDropdownOpen ? "chevron-up" : "chevron-down"} size={18} />
+                    <Ionicons name={attendanceDropdownOpen ? "chevron-up" : "chevron-down"} size={18} color={colors.textSecondary} />
                   </TouchableOpacity>
 
                   {attendanceDropdownOpen && (
-                    <View style={[styles.dropdown, { maxHeight: 200 }]}>
+                    <ScrollView style={styles.dropdown} nestedScrollEnabled keyboardShouldPersistTaps="handled">
                       {attendanceOptions.map((att) => {
                         const isSelected = att.id === attendanceSelected;
                         return (
@@ -582,7 +568,7 @@ export default function TicketingCreateScreen() {
                           </TouchableOpacity>
                         );
                       })}
-                    </View>
+                    </ScrollView>
                   )}
                 </View>
               ) : attendanceOptions.length === 1 ? (
@@ -602,7 +588,7 @@ export default function TicketingCreateScreen() {
                 </View>
               )}
 
-              <Text style={styles.sectionTitle}>Severity</Text>
+              <Text style={styles.sectionTitle}>Tingkat Keparahan</Text>
               <SeveritySelector
                 options={severitys}
                 value={severitySelected}
@@ -610,7 +596,7 @@ export default function TicketingCreateScreen() {
               />
 
               {/* Incident Owner */}
-              <Text style={styles.sectionTitle}>Incident Owner</Text>
+              <Text style={styles.sectionTitle}>Penanggung Jawab</Text>
               <View style={styles.dropdownRow}>
                 <View style={styles.dropdownWrapper}>
                   <TouchableOpacity
@@ -619,13 +605,14 @@ export default function TicketingCreateScreen() {
                   >
                     <Text style={selectedIncidentOwners.length ? styles.value : styles.placeholder}>
                       {selectedIncidentOwners.length > 0
-                        ? `${selectedIncidentOwners.length} owner dipilih`
-                        : "Pilih incident owner"}
+                        ? `${selectedIncidentOwners.length} penanggung jawab dipilih`
+                        : "Pilih penanggung jawab"}
                     </Text>
-                    <Ionicons name={incidentOwnerDropdownOpen ? "chevron-up" : "chevron-down"} size={18} />
+                    <Ionicons name={incidentOwnerDropdownOpen ? "chevron-up" : "chevron-down"} size={18} color={colors.textSecondary} />
                   </TouchableOpacity>
                   {incidentOwnerDropdownOpen && (
-                    <View style={[styles.dropdown, { maxHeight: 200 }]}>
+                    <ScrollView style={styles.dropdown} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+                      {!filteredIncidentOwners?.length && <Text style={{ padding: 14, color: colors.textSecondary }}>Pilihan belum tersedia.</Text>}
                       {filteredIncidentOwners.map((owner) => {
                         const isSelected = selectedIncidentOwners.includes(owner.id);
                         return (
@@ -647,20 +634,20 @@ export default function TicketingCreateScreen() {
                           </TouchableOpacity>
                         );
                       })}
-                    </View>
+                    </ScrollView>
                   )}
                 </View>
-                <TouchableOpacity style={styles.addDeviceButton} onPress={() => { setCreateOwnerVisible(true); setIncidentOwnerDropdownOpen(false); }}>
+                <TouchableOpacity accessibilityLabel="Tambah penanggung jawab" accessibilityRole="button" style={styles.addDeviceButton} onPress={() => { setCreateOwnerVisible(true); setIncidentOwnerDropdownOpen(false); }}>
                   <Ionicons name="add" size={24} color={colors.primary} />
                 </TouchableOpacity>
               </View>
 
               {/* Description */}
-              <Text style={styles.sectionTitle}>Description</Text>
+              <Text style={styles.sectionTitle}>Deskripsi</Text>
               <View style={styles.notesContainer}>
                 <TextInput
                   style={styles.notesInput}
-                  placeholder="Explain the problem in detail"
+                  placeholder="Jelaskan kendala secara detail"
                   placeholderTextColor={colors.textMuted}
                   multiline
                   numberOfLines={4}
@@ -672,7 +659,7 @@ export default function TicketingCreateScreen() {
               </View>
 
               {/* Upload Gambar */}
-              <Text style={styles.sectionTitle}>Upload Gambar</Text>
+              <Text style={styles.sectionTitle}>Foto Bukti (wajib)</Text>
               <View style={styles.imageGrid}>
                 {images.map((image, index) => (
                   <View key={index} style={styles.imagePreviewContainer}>
@@ -728,7 +715,7 @@ export default function TicketingCreateScreen() {
                   <ImageIcon color={colors.textMuted} style={styles.uploadButtonIcon} />
                 )}
                 <Text style={styles.uploadButtonText}>
-                  {loadingImage ? "Memproses..." : "Tambah Gambar"}
+                  {loadingImage ? "Memproses..." : "Tambah Foto"}
                 </Text>
               </TouchableOpacity>
 
@@ -773,7 +760,7 @@ export default function TicketingCreateScreen() {
                   />
                 ) : null}
                 <Text style={styles.submitButtonText}>
-                  {loadingSubmit ? "Memproses..." : "Submit ticket"}
+                  {loadingSubmit ? "Memproses..." : "Kirim Tiket"}
                 </Text>
               </TouchableOpacity>
 
@@ -796,7 +783,7 @@ export default function TicketingCreateScreen() {
           >
             <View style={styles.modalContent}>
               <View style={styles.modalIndicator} />
-              <Text style={styles.modalTitle}>Pilih sumber Gambar</Text>
+              <Text style={styles.modalTitle}>Pilih Sumber Foto</Text>
 
               <TouchableOpacity
                 style={[
@@ -807,7 +794,7 @@ export default function TicketingCreateScreen() {
                 disabled={loadingImage}
               >
                 <Text style={styles.modalButtonTextPrimary}>
-                  Ambil Dari Kamera
+                  Ambil dari Kamera
                 </Text>
               </TouchableOpacity>
 
@@ -820,7 +807,7 @@ export default function TicketingCreateScreen() {
                 disabled={loadingImage}
               >
                 <Text style={styles.modalButtonTextSecondary}>
-                  Ambil Dari Galeri
+                  Pilih dari Galeri
                 </Text>
               </TouchableOpacity>
 
@@ -840,7 +827,7 @@ export default function TicketingCreateScreen() {
           <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setCreateOwnerVisible(false)}>
             <View style={styles.modalContent} onStartShouldSetResponder={() => true}>
               <View style={styles.modalIndicator} />
-              <Text style={styles.modalTitle}>Tambah Incident Owner</Text>
+              <Text style={styles.modalTitle}>Tambah Penanggung Jawab</Text>
               <TextInput
                 style={{ backgroundColor: colors.glassCardSubtle, borderWidth: 1, borderColor: colors.glassBorder, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, minHeight: 48, fontSize: 14, color: colors.textStrong, width: '100%', marginBottom: 12 }}
                 placeholder="Nama *"
@@ -858,14 +845,14 @@ export default function TicketingCreateScreen() {
               />
               <TextInput
                 style={{ backgroundColor: colors.glassCardSubtle, borderWidth: 1, borderColor: colors.glassBorder, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, minHeight: 48, fontSize: 14, color: colors.textStrong, width: '100%', marginBottom: 12 }}
-                placeholder="Phone"
+                placeholder="Nomor Telepon"
                 placeholderTextColor={colors.textMuted}
                 value={ownerFormPhone}
                 onChangeText={setOwnerFormPhone}
               />
               <TextInput
                 style={{ backgroundColor: colors.glassCardSubtle, borderWidth: 1, borderColor: colors.glassBorder, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, minHeight: 48, fontSize: 14, color: colors.textStrong, width: '100%', marginBottom: 12 }}
-                placeholder="Position"
+                placeholder="Jabatan"
                 placeholderTextColor={colors.textMuted}
                 value={ownerFormPosition}
                 onChangeText={setOwnerFormPosition}
@@ -897,46 +884,6 @@ export default function TicketingCreateScreen() {
 ============================= */
 
 const makeStyles = (c: ThemeColors, isDark: boolean = false) => StyleSheet.create({
-  headerBar: {
-    backgroundColor: c.glassCard,
-    borderBottomWidth: 1,
-    borderBottomColor: c.glassBorder,
-    shadowColor: c.shadowGlass,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: isDark ? 0.25 : 0.04,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  headerSafeArea: {},
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 12,
-  },
-  backButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: c.insetFill,
-    borderWidth: 1,
-    borderColor: c.insetBorder,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    letterSpacing: -0.3,
-    color: c.textStrong,
-  },
-  notificationButtonPlaceholder: {
-    width: 40,
-    height: 40,
-  },
-
   contentContainer: {
     flex: 1,
     backgroundColor: c.background,
@@ -1073,7 +1020,6 @@ const makeStyles = (c: ThemeColors, isDark: boolean = false) => StyleSheet.creat
     color: c.onGradient,
     fontSize: 16,
     fontWeight: "700",
-    textTransform: "capitalize",
     letterSpacing: 0.5,
   },
   submitButtonDisabled: {
@@ -1210,7 +1156,6 @@ const makeStyles = (c: ThemeColors, isDark: boolean = false) => StyleSheet.creat
     flexDirection: "row",
     alignItems: "flex-start",
     gap: 8,
-    marginBottom: 24,
   },
   dropdownWrapper: { position: "relative", flex: 1, marginBottom: 24 },
   addDeviceButton: {
@@ -1239,8 +1184,9 @@ const makeStyles = (c: ThemeColors, isDark: boolean = false) => StyleSheet.creat
   },
 
   dropdown: {
-    position: "absolute",
-    top: 54,
+    marginTop: 6,
+    maxHeight: 220,
+    flexGrow: 0,
     width: "100%",
     backgroundColor: c.glassSheet,
     borderRadius: 16,
@@ -1254,10 +1200,10 @@ const makeStyles = (c: ThemeColors, isDark: boolean = false) => StyleSheet.creat
     elevation: 4,
     zIndex: 10,
   },
-  placeholder: { color: c.textMuted },
-  value: { color: c.textStrong },
+  placeholder: { flexShrink: 1, color: c.textMuted },
+  value: { flexShrink: 1, color: c.textStrong },
   option: { padding: 14, minHeight: 44, flexDirection: "row", alignItems: "center" },
-  optionText: { fontSize: 14, color: c.textStrong },
+  optionText: { flex: 1, fontSize: 14, color: c.textStrong },
   multiSessionAlert: {
     flexDirection: "row",
     alignItems: "center",

@@ -59,6 +59,7 @@ jest.mock("expo-router", () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }),
   useLocalSearchParams: () => ({ id: "t1" }),
+  useIsFocused: () => true,
   useFocusEffect: (cb: any) => {
     const React = require("react");
     React.useEffect(() => {
@@ -459,7 +460,7 @@ describe("Sibling sweep: envelope unwrap depth across the mobile client", () => 
     });
 
     await waitFor(() => expect(queryByText("Server Rack A")).toBeTruthy(), { timeout: 5000 });
-    expect(queryByText("Belum ada device")).toBeNull();
+    expect(queryByText("Belum ada perangkat")).toBeNull();
   });
 
   it("DeviceDrawer reads the paginated wrapper at the right depth (direct axios, not a service)", () => {

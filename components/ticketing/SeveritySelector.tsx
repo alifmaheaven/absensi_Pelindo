@@ -64,7 +64,7 @@ export function SeveritySelector({ value, onChange, options }: Props) {
           );
         })
       ) : (
-        <Text style={styles.emptyText}>Tidak ada severity</Text>
+        <Text style={styles.emptyText}>Tingkat keparahan belum tersedia</Text>
       )}
     </View>
   );

@@ -14,6 +14,7 @@ export const Colors = {
     // — Kunci bawaan template Expo —
     text: '#0F172A',
     background: '#F8FAFC',
+    homeTint: '#DDEBFA',
     tint: '#2563EB',
     icon: '#64748B',
     tabIconDefault: '#64748B',
@@ -21,7 +22,7 @@ export const Colors = {
     // — Palet aplikasi Apple Liquid Glass (Light) —
     textStrong: '#020617',
     textSecondary: '#475569',
-    textMuted: '#94A3B8',
+    textMuted: '#56667D',
     textFaint: '#CBD5E1',
     /** Teks di atas gradient/permukaan berwarna — selalu putih di kedua mode */
     onGradient: '#ffffff',
@@ -92,6 +93,7 @@ export const Colors = {
   dark: {
     // — Kunci bawaan template Expo —
     text: '#F1F5F9',
+    homeTint: '#050A14',
     background: '#070D18', // Deep Midnight Sapphire
     tint: '#60A5FA',
     icon: '#94A3B8',
@@ -100,7 +102,7 @@ export const Colors = {
     // — Palet aplikasi Apple Liquid Glass (Dark) —
     textStrong: '#FFFFFF',
     textSecondary: '#94A3B8',
-    textMuted: '#64748B',
+    textMuted: '#9CACBF',
     textFaint: '#334155',
     onGradient: '#ffffff',
     surface: '#0F1B2E',

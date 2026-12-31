@@ -29,7 +29,7 @@ import {
   getWorkStatus,
   resolveHomeScreenCurrentShift,
 } from "@/utils/utils";
-import { router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, useIsFocused } from "expo-router";
 import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { useSafeAreaInsets, type EdgeInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -63,6 +63,7 @@ export default function HomeScreen() {
   const isDark = useIsDarkTheme();
   const insets = useSafeAreaInsets();
   const tabInset = useTabBarInset();
+  const isFocused = useIsFocused();
   const styles = useMemo(() => makeStyles(colors, insets, isDark), [colors, insets, isDark]);
   const [currentTime, setCurrentTime] = useState(new Date());
   const { user } = useAuthStore();
@@ -613,17 +614,18 @@ export default function HomeScreen() {
 
   const getGreeting = () => {
     const hour = Number(new Intl.DateTimeFormat("en-US", { timeZone: TIMEZONE, hour: "2-digit", hour12: false }).format(currentTime));
-    if (hour < 12) return "Good Morning";
-    if (hour < 17) return "Good Afternoon";
-    return "Good Evening";
+    if (hour < 11) return "Selamat Pagi";
+    if (hour < 15) return "Selamat Siang";
+    if (hour < 19) return "Selamat Sore";
+    return "Selamat Malam";
   };
 
   const aksesMenuItems = [
     {
       icon: Ticket,
-      label: "Ticket",
-      subtext: "Bantuan & Lapor",
-      color: colors.warningText,
+      label: "Tiket",
+      subtext: "Laporkan kendala",
+      color: colors.warningAction,
       containerColor: colors.warningSoft,
       onPress: () => {
         if (!activeSession?.checkin && !recentlyCompletedSession?.checkin) {
@@ -638,9 +640,9 @@ export default function HomeScreen() {
     },
     {
       icon: CheckRounded,
-      label: "Daily Routine",
-      subtext: "Checklist Harian",
-      color: colors.successText,
+      label: "Rutinitas Harian",
+      subtext: "Daftar tugas",
+      color: colors.successAction,
       containerColor: colors.successSoft,
       onPress: () => {
         if (!activeSession?.checkin && !recentlyCompletedSession?.checkin) {
@@ -668,11 +670,11 @@ export default function HomeScreen() {
       <LinearGradient
         colors={
           isDark
-            ? ["#050A14", "#0D1E38", "#070D18"]
-            : ["#163578", "#2563EB", "#1D4ED8"]
+            ? [colors.homeTint, "#0D1E38", colors.background]
+            : [colors.homeTint, colors.primarySoft, colors.background]
         }
         start={{ x: 0, y: 0 }}
-        end={{ x: 0, y: 0.85 }}
+        end={{ x: 0, y: isDark ? 0.85 : 0.45 }}
         style={styles.gradient}
       >
         <ScrollView
@@ -683,17 +685,17 @@ export default function HomeScreen() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={handleRefresh}
-              tintColor={colors.onGradient}
+              tintColor={isDark ? colors.onGradient : colors.primary}
               colors={[colors.primary]}
             />
           }
         >
           {/* Top Bar */}
           <View style={styles.topBar}>
-            <View>
+            <View style={styles.identity}>
               <Text style={styles.greeting}>{getGreeting()}</Text>
-              <Text style={styles.userName}>
-                Sir {smartCapitalize(user?.name)}
+              <Text style={styles.userName} numberOfLines={2}>
+                {smartCapitalize(user?.name) || "Pengguna"}
               </Text>
             </View>
 
@@ -701,11 +703,13 @@ export default function HomeScreen() {
               {/* Notification */}
               <TouchableOpacity
                 onPress={handleNotificationPress}
+                accessibilityRole="button"
+                accessibilityLabel="Notifikasi"
                 style={styles.notificationBtn}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 activeOpacity={0.7}
               >
-                <Bell color={colors.onGradient} />
+                <Bell color={isDark ? colors.onGradient : colors.primaryText} />
 
                 {unreadCount > 0 && (
                   <View style={styles.notificationBadge}>
@@ -719,11 +723,13 @@ export default function HomeScreen() {
               {/* Avatar */}
               <TouchableOpacity
                 onPress={handleAvatarPress}
+                accessibilityRole="button"
+                accessibilityLabel="Profil"
                 style={styles.avatar}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 activeOpacity={0.7}
               >
-                <PersonFill color={colors.onGradient} {...styles.avatarIcon} />
+                <PersonFill color={isDark ? colors.onGradient : colors.primaryText} {...styles.avatarIcon} />
               </TouchableOpacity>
             </View>
           </View>
@@ -821,7 +827,7 @@ export default function HomeScreen() {
               <Text style={styles.clockEmoji}>
                 <ClockOutline width={20} height={20} color={colors.primary} />
               </Text>
-              <Text style={styles.clockSmall}>{formatTime(currentTime)}</Text>
+              <Text style={styles.clockSmall}>Waktu Saat Ini</Text>
             </View>
             <Text style={styles.digitalClock}>{formatTime(currentTime)}</Text>
           </View>
@@ -1016,9 +1022,9 @@ export default function HomeScreen() {
                   </View>
 
                   <View style={styles.aksesTextContainer}>
-                    <Text style={styles.aksesLabel} numberOfLines={1}>{item.label}</Text>
+                    <Text style={styles.aksesLabel} numberOfLines={2}>{item.label}</Text>
                     {item.subtext ? (
-                      <Text style={styles.aksesSubtext} numberOfLines={1}>{item.subtext}</Text>
+                      <Text style={styles.aksesSubtext} numberOfLines={2}>{item.subtext}</Text>
                     ) : null}
                   </View>
                 </TouchableOpacity>
@@ -1053,7 +1059,7 @@ export default function HomeScreen() {
       />
 
       <NotificationRationaleModal
-        visible={showRationaleModal}
+        visible={showRationaleModal && isFocused}
         onAccept={handleAcceptNotification}
         onDismiss={handleDismissRationale}
       />
@@ -1080,10 +1086,11 @@ const makeStyles = (c: ThemeColors, insets: EdgeInsets, isDark: boolean = false)
     alignItems: "center",
     marginBottom: 20,
   },
+  identity: { flex: 1, marginRight: 12 },
   greeting: {
     fontSize: 13,
     fontWeight: "600",
-    color: c.onGradient,
+    color: isDark ? c.onGradient : c.primaryText,
     letterSpacing: 1.1,
     textTransform: "uppercase",
     opacity: 0.85,
@@ -1092,18 +1099,18 @@ const makeStyles = (c: ThemeColors, insets: EdgeInsets, isDark: boolean = false)
   userName: {
     fontSize: 22,
     fontWeight: "800",
-    color: c.onGradient,
+    color: c.textStrong,
     letterSpacing: -0.4,
   },
   avatar: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: c.glassOnGradient,
+    backgroundColor: isDark ? c.glassOnGradient : c.card,
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: c.glassOnGradientBorder,
+    borderColor: isDark ? c.glassOnGradientBorder : c.glassBorder,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.12,
@@ -1444,13 +1451,13 @@ const makeStyles = (c: ThemeColors, insets: EdgeInsets, isDark: boolean = false)
     shadowOpacity: 0.04,
     shadowRadius: 6,
     elevation: 1,
-    flexDirection: "row",
-    gap: 10,
+    flexDirection: "column",
+    gap: 8,
   },
   aksesIconContainer: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
+    width: 38,
+    height: 38,
+    borderRadius: 12,
     justifyContent: "center",
     alignItems: "center",
     shadowColor: "#000",
@@ -1460,20 +1467,24 @@ const makeStyles = (c: ThemeColors, insets: EdgeInsets, isDark: boolean = false)
     elevation: 2,
   },
   aksesTextContainer: {
-    flex: 1,
+    minWidth: 0,
+    width: "100%",
+    alignItems: "center",
     justifyContent: "center",
   },
   aksesLabel: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: "700",
     color: c.textStrong,
     letterSpacing: -0.1,
+    textAlign: "center",
   },
   aksesSubtext: {
-    fontSize: 11,
+    fontSize: 12,
     color: c.textSecondary,
     marginTop: 2,
     fontWeight: "500",
+    textAlign: "center",
   },
   aksesCard: {
     backgroundColor: c.glassCard,
@@ -1497,9 +1508,9 @@ const makeStyles = (c: ThemeColors, insets: EdgeInsets, isDark: boolean = false)
     position: "relative",
     width: 44,
     height: 44,
-    backgroundColor: c.glassOnGradient,
+    backgroundColor: isDark ? c.glassOnGradient : c.card,
     borderWidth: 1,
-    borderColor: c.glassOnGradientBorder,
+    borderColor: isDark ? c.glassOnGradientBorder : c.glassBorder,
     borderRadius: 22,
     justifyContent: "center",
     alignItems: "center",

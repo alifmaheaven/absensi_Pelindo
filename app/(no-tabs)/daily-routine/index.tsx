@@ -1,10 +1,9 @@
 import { useThemeColors, useIsDarkTheme, type ThemeColors } from "@/hooks/use-theme-color";
-import { ArrowLeft, CheckRounded, ClockOutline, InfoOutlineRounded } from "@/components/icon";
+import { CheckRounded, ClockOutline, InfoOutlineRounded } from "@/components/icon";
 import { useToast } from "@/components/ui/toast";
 import { getTodayRoutines, startDailyRoutineLog, mapDailyRoutineError } from "@/services/dailyRoutine";
 import { ITodayRoutinesAllResponse, ITodayRoutineResponse } from "@/types";
 import { useFocusEffect, useRouter } from "expo-router";
-import { LinearGradient } from "expo-linear-gradient";
 import { useCallback, useState, useMemo } from "react";
 import {
   ActivityIndicator,
@@ -15,7 +14,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import ScreenHeader from "@/components/ui/ScreenHeader";
 import RoutineProgressCard from "@/components/daily-routine/RoutineProgressCard";
 import RoutineListSkeleton from "@/components/daily-routine/RoutineListSkeleton";
 import { formatRoutineFrequency } from "@/utils/dailyRoutineHelpers";
@@ -80,16 +79,16 @@ export default function DailyRoutineListScreen() {
         });
       } else if (
         code === 404 ||
-        lowerMsg.includes("daily routine not found") ||
+        lowerMsg.includes("rutinitas harian not found") ||
         lowerMsg.includes("daily_routine not found") ||
         (lowerMsg.includes("routine") && lowerMsg.includes("not found")) ||
         (lowerMsg.includes("routine") && lowerMsg.includes("tidak ditemukan"))
       ) {
         setErrorState({
           type: "not_found",
-          title: "Routine Tidak Tersedia",
+          title: "Rutinitas Tidak Tersedia",
           message:
-            "Routine tidak tersedia untuk site check-in Anda. Pastikan Anda check-in di site yang benar.",
+            "Rutinitas belum tersedia di lokasi check-in Anda. Periksa kembali lokasi check-in.",
         });
       } else if (
         code === 403 ||
@@ -111,7 +110,7 @@ export default function DailyRoutineListScreen() {
           title: code === 0 ? "Koneksi Bermasalah" : "Terjadi Kesalahan Server",
           message: mapDailyRoutineError(
             error,
-            "Gagal memuat data Daily Routine. Silakan periksa jaringan internet Anda dan coba lagi."
+            "Gagal memuat data Rutinitas Harian. Silakan periksa jaringan internet Anda dan coba lagi."
           ),
         });
       }
@@ -137,7 +136,7 @@ export default function DailyRoutineListScreen() {
         await startDailyRoutineLog(item.routine.id);
       } catch (error: any) {
         showToast(
-          mapDailyRoutineError(error, "Gagal memulai daily routine"),
+          mapDailyRoutineError(error, "Gagal memulai rutinitas harian"),
           "error"
         );
         return;
@@ -156,28 +155,10 @@ export default function DailyRoutineListScreen() {
 
   return (
     <View style={styles.container}>
-      <LinearGradient
-        colors={[colors.primaryAction, colors.primaryActionEnd]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.headerGradient}
-      >
-        <SafeAreaView style={{ flex: 1 }}>
-          <View style={styles.header}>
-            <TouchableOpacity
-              onPress={handleHeaderBack}
-              style={styles.backButton}
-              hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
-            >
-              <ArrowLeft color={colors.onGradient} />
-            </TouchableOpacity>
-            <Text style={styles.headerTitle}>Daily Routine</Text>
-            <View style={{ width: 40 }} />
-          </View>
-        </SafeAreaView>
-      </LinearGradient>
+      <ScreenHeader title="Rutinitas Harian" back onBack={handleHeaderBack} />
 
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         style={styles.card}
         contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 32 }}
         showsVerticalScrollIndicator={false}
@@ -262,12 +243,12 @@ export default function DailyRoutineListScreen() {
                     )}
                     {isInProgress && (
                       <View style={styles.inProgressBadge}>
-                        <Text style={styles.inProgressBadgeText}>In Progress</Text>
+                        <Text style={styles.inProgressBadgeText}>Sedang Berjalan</Text>
                       </View>
                     )}
                     {isPending && (
                       <View style={styles.pendingBadge}>
-                        <Text style={styles.pendingBadgeText}>Belum</Text>
+                        <Text style={styles.pendingBadgeText}>Belum Dimulai</Text>
                       </View>
                     )}
                   </View>
@@ -277,13 +258,13 @@ export default function DailyRoutineListScreen() {
                   ) : null}
 
                   <View style={styles.itemCountRow}>
-                    <Text style={styles.itemCountLabel}>Checklist Items</Text>
+                    <Text style={styles.itemCountLabel}>Jumlah Tugas</Text>
                     <Text style={styles.itemCountValue}>{totalItems}</Text>
                   </View>
 
                   {(item.log_items?.length > 0 || isInProgress || isCompleted) && (
                     <View style={styles.progressRow}>
-                      <Text style={styles.progressLabel}>Progress</Text>
+                      <Text style={styles.progressLabel}>Progres</Text>
                       <Text
                         style={[
                           styles.progressValue,
@@ -326,7 +307,7 @@ export default function DailyRoutineListScreen() {
                             ? "Memulai..."
                             : isInProgress
                             ? "Lanjutkan"
-                            : "Mulai Daily Routine"}
+                            : "Mulai Rutinitas Harian"}
                         </Text>
                       </TouchableOpacity>
                     )}
@@ -349,42 +330,10 @@ const makeStyles = (c: ThemeColors, isDark: boolean = false) =>
       flex: 1,
       backgroundColor: c.background,
     },
-    headerGradient: {
-      height: 140,
-      paddingBottom: 30,
-    },
-    header: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      paddingHorizontal: 16,
-      paddingTop: 10,
-    },
-    headerTitle: {
-      fontSize: 18,
-      fontWeight: "700",
-      letterSpacing: -0.3,
-      color: c.onGradient,
-    },
-    backButton: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
-      backgroundColor: c.glassOnGradient,
-      borderWidth: 1,
-      borderColor: c.glassOnGradientBorder,
-      justifyContent: "center",
-      alignItems: "center",
-    },
     card: {
       flex: 1,
       backgroundColor: c.background,
-      marginTop: -20,
-      borderTopLeftRadius: 28,
-      borderTopRightRadius: 28,
-      borderTopWidth: 1,
-      borderTopColor: c.glassSheetBorder,
-    },
+      },
     routineCard: {
       backgroundColor: c.glassCard,
       borderRadius: 16,

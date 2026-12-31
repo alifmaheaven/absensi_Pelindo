@@ -63,6 +63,102 @@ export function useImagePicker(feature: FormEvidenceFeature = "form") {
   const [loadingImage, setLoadingImage] = useState(false);
   const [isModalVisible, setIsModalVisible] = useState(false);
 
+  const processImageAsset = async (
+    asset: { uri?: string } | undefined,
+    isCamera: boolean,
+    uploadService: IImageUploadService,
+  ) => {
+    const compressed = await compressImage(asset as Parameters<typeof compressImage>[0], {
+      maxWidth: IMAGE_MAX_WIDTH,
+      quality: IMAGE_QUALITY,
+    });
+    console.debug("[PickImage] Compressed result:", compressed);
+
+    let fileUri = compressed?.uri || asset?.uri;
+    if (!fileUri) return;
+
+    // WATERMARK foto KAMERA — fail-soft, sebelum persist agar foto antrean offline ikut ter-watermark.
+    if (isCamera) {
+      try {
+        fileUri = await applyCameraWatermark(fileUri, userName);
+      } catch (wmError) {
+        console.warn(
+          "[PickImage] Watermark gagal, memakai foto asli:",
+          wmError,
+        );
+      }
+    }
+
+    // Pindahkan foto ke penyimpanan persisten SEBELUM masuk state/antrean.
+    let durableUri: string;
+    try {
+      durableUri =
+        feature === "attendance"
+          ? await persistEvidenceImage(fileUri)
+          : await persistFormEvidenceImage(fileUri, feature);
+    } catch (persistError) {
+      console.error("[PickImage] Gagal menyimpan bukti ke penyimpanan perangkat:", persistError);
+      Alert.alert(
+        "Bukti Gagal Disimpan",
+        "Foto tidak dapat disimpan ke penyimpanan aplikasi. Ruang penyimpanan perangkat mungkin penuh. Kosongkan ruang, lalu ambil ulang foto bukti ini.",
+      );
+      return;
+    }
+
+    const fileName = `image-${Date.now()}.jpg`;
+    const localImage: IImage = {
+      uri: durableUri,
+      path: "",
+      link: durableUri,
+      name: fileName,
+      type: "image/jpeg",
+    };
+
+    // Store local URI in state immediately so captured photo is preserved for offline queue
+    setImages((prev) => [...prev, localImage]);
+
+    let isOffline = false;
+    try {
+      const netState = await NetInfo.fetch();
+      isOffline = !netState.isConnected || !netState.isInternetReachable;
+    } catch {
+      // Assume online if NetInfo fails
+    }
+
+    if (isOffline) {
+      console.debug("[PickImage] Offline detected, preserved local photo:", fileUri);
+      return;
+    }
+
+    try {
+      const res = await uploadService.uploadTemp({
+        uri: fileUri,
+        name: fileName,
+        type: "image/jpeg",
+      } as any);
+      console.debug("[PickImage] Upload result:", res);
+
+      const serverPath = res?.data?.[0]?.path ?? res?.[0]?.path ?? "";
+      const serverLink = res?.data?.[0]?.link ?? res?.[0]?.link ?? "";
+
+      if (serverPath || serverLink) {
+        setImages((prev) =>
+          prev.map((img) =>
+            img.uri === durableUri
+              ? {
+                  ...img,
+                  path: serverPath || img.path,
+                  link: serverLink || img.link,
+                }
+              : img,
+          ),
+        );
+      }
+    } catch (uploadError) {
+      console.warn("[PickImage] Remote upload failed, keeping local image:", uploadError);
+    }
+  };
+
   const pickImage = async (
     source: "camera" | "gallery",
     uploadService: IImageUploadService,
@@ -71,6 +167,15 @@ export function useImagePicker(feature: FormEvidenceFeature = "form") {
     try {
       const isCamera = source === "camera";
       if (__DEV__) console.debug(`[PickImage] Starting... Source: ${source}`);
+
+      // SEC: Absensi kehadiran wajib menggunakan kamera langsung (anti-spoofing galeri)
+      if (feature === "attendance" && !isCamera) {
+        Alert.alert(
+          "Akses Galeri Dinonaktifkan",
+          "Foto absensi kehadiran wajib diambil langsung menggunakan kamera depan.",
+        );
+        return;
+      }
 
       const getPermission = isCamera
         ? ImagePicker.getCameraPermissionsAsync
@@ -86,9 +191,7 @@ export function useImagePicker(feature: FormEvidenceFeature = "form") {
 
       // 1. Cek Status Izin Saat Ini
       let { status } = await getPermission();
-      console.debug(
-        `[PickImage] Initial Status: ${status}`,
-      );
+      console.debug(`[PickImage] Initial Status: ${status}`);
 
       // 2. Jika belum ditentukan (Undetermined), minta izin
       if (status === ImagePicker.PermissionStatus.UNDETERMINED) {
@@ -119,147 +222,36 @@ export function useImagePicker(feature: FormEvidenceFeature = "form") {
         allowsEditing: false,
         aspect: [4, 3],
         quality: 1,
+        ...(isCamera && feature === "attendance"
+          ? { cameraType: ImagePicker.CameraType?.front ?? ("front" as any) }
+          : {}),
       });
 
       setIsModalVisible(false);
 
-      if (result.canceled) {
-        setLoadingImage(false);
-        return;
-      }
-
-      const compressed = await compressImage(result.assets?.[0], {
-        maxWidth: IMAGE_MAX_WIDTH,
-        quality: IMAGE_QUALITY,
-      });
-      console.debug("[PickImage] Compressed result:", compressed);
-
-      let fileUri = compressed?.uri || result.assets?.[0]?.uri;
-      if (!fileUri) {
-        setLoadingImage(false);
-        return;
-      }
-
-      // WATERMARK foto KAMERA (keputusan user 2026-09-19):
-      // isi = tanggal/jam WIB + GPS, cakupan = foto kamera saja (galeri tidak
-      // distamp), dan FAIL-SOFT — absensi tidak boleh terblokir oleh watermark.
-      // Ditempatkan SESUDAH compress (tidak ada kompresi ganda dari resize) dan
-      // SEBELUM persistEvidenceImage, sehingga salinan persisten di
-      // `attendance-evidence/` — termasuk yang dikirim jalur antrean offline
-      // berjam-jam kemudian — sudah ber-watermark.
-      //
-      // `applyCameraWatermark` memang TIDAK PERNAH throw (kontraknya), tetapi
-      // guard try/catch ini disengaja: bila helper suatu saat gagal dengan cara
-      // tak terduga (mis. kegagalan native Skia), foto TIDAK boleh hilang.
-      // Tanpa guard ini, throw akan jatuh ke catch terluar pickImage() dan
-      // membatalkan seluruh pemilihan foto — pelanggaran kontrak P0-0.6
-      // (tidak ada bukti yang hilang senyap) hanya demi sebuah cap.
-      if (isCamera) {
-        try {
-          fileUri = await applyCameraWatermark(fileUri, userName);
-        } catch (wmError) {
-          console.warn(
-            "[PickImage] Watermark gagal, memakai foto asli:",
-            wmError,
-          );
-        }
-      }
-
-      // WAVE-0 P0-0.6 — pindahkan foto ke penyimpanan persisten SEBELUM masuk
-      // state/antrean. Uri cache dari ImagePicker boleh di-evict OS kapan pun;
-      // antrean offline yang disinkronkan berjam-jam kemudian tidak boleh
-      // mengirim absensi tanpa bukti. Kegagalan persistensi = LOUD dan foto
-      // TIDAK ditambahkan (lebih baik gagal terlihat daripada hilang senyap).
-      //
-      // D-03: tujuannya `form-evidence/<feature>/` untuk form biasa dan
-      // `attendance-evidence/` untuk check-in/check-out — lihat `feature` di
-      // atas. Keduanya persisten (tidak di-evict OS); yang membedakan hanya
-      // apakah sweep yatim boleh menilainya.
-      let durableUri: string;
-      try {
-        durableUri =
-          feature === "attendance"
-            ? await persistEvidenceImage(fileUri)
-            : await persistFormEvidenceImage(fileUri, feature);
-      } catch (persistError) {
-        console.error("[PickImage] Gagal menyimpan bukti ke penyimpanan perangkat:", persistError);
-        Alert.alert(
-          "Bukti Gagal Disimpan",
-          "Foto tidak dapat disimpan ke penyimpanan aplikasi. Ruang penyimpanan perangkat mungkin penuh. Kosongkan ruang, lalu ambil ulang foto bukti ini.",
-        );
-        setLoadingImage(false);
-        return;
-      }
-
-      const fileName = `image-${Date.now()}.jpg`;
-      const localImage: IImage = {
-        uri: durableUri,
-        path: "",
-        link: durableUri,
-        name: fileName,
-        type: "image/jpeg",
-      };
-
-      // Store local URI in state immediately so captured photo is preserved for offline queue
-      setImages((prev) => [...prev, localImage]);
-
-      // Check network status before attempting remote upload
-      let isOffline = false;
-      try {
-        const netState = await NetInfo.fetch();
-        isOffline = !netState.isConnected || !netState.isInternetReachable;
-      } catch {
-        // Assume online if NetInfo fails
-      }
-
-      if (isOffline) {
-        console.debug("[PickImage] Offline detected, preserved local photo:", fileUri);
-        setLoadingImage(false);
-        return;
-      }
-
-      try {
-        const res = await uploadService.uploadTemp({
-          uri: fileUri,
-          name: fileName,
-          type: "image/jpeg",
-        } as any);
-        console.debug("[PickImage] Upload result:", res);
-
-        const serverPath = res?.data?.[0]?.path ?? res?.[0]?.path ?? "";
-        const serverLink = res?.data?.[0]?.link ?? res?.[0]?.link ?? "";
-
-        if (serverPath || serverLink) {
-          setImages((prev) =>
-            prev.map((img) =>
-              // REGRESI WAVE-0 (diperbaiki 2026-09-28): state menyimpan
-              // `durableUri` (salinan persisten P0-0.6), BUKAN `fileUri` cache
-              // yang diunggah. Membandingkan terhadap `fileUri` membuat
-              // pembaruan path/link TIDAK PERNAH cocok sejak b14c9bc —
-              // akibatnya alur online izin resubmit / leave create /
-              // ticketing create & edit (yang TIDAK punya fallback re-upload)
-              // mengirim `uploadEvidPermanent({ links: [""] })` dan gagal
-              // keras (backend: moveToPermanentInS3 menolak key kosong).
-              img.uri === durableUri
-                ? {
-                    ...img,
-                    path: serverPath || img.path,
-                    link: serverLink || img.link,
-                  }
-                : img,
-            ),
-          );
-        }
-      } catch (uploadError) {
-        // ponytail: offline photo preservation - keep local URI in state for queueOfflineCheckIn/Out
-        console.warn("[PickImage] Remote upload failed, keeping local image:", uploadError);
-      } finally {
-        setLoadingImage(false);
-      }
+      if (result.canceled) return;
+      await processImageAsset(result.assets?.[0], isCamera, uploadService);
     } catch (error) {
       const err = error as THttpErrorResult;
       console.error("[PickImage Error]", err);
       Alert.alert("Error", "Gagal: " + (err?.message || "Unknown error"));
+    } finally {
+      setLoadingImage(false);
+    }
+  };
+
+  const addCapturedImage = async (
+    uri: string,
+    uploadService: IImageUploadService,
+  ) => {
+    setLoadingImage(true);
+    try {
+      await processImageAsset({ uri }, true, uploadService);
+    } catch (error) {
+      const err = error as THttpErrorResult;
+      console.error("[PickImage Error]", err);
+      Alert.alert("Error", "Gagal: " + (err?.message || "Unknown error"));
+    } finally {
       setLoadingImage(false);
     }
   };
@@ -316,6 +308,7 @@ export function useImagePicker(feature: FormEvidenceFeature = "form") {
     loadingImage,
     isModalVisible,
     pickImage,
+    addCapturedImage,
     removeImage,
     clearImages,
     openModal,

@@ -16,6 +16,7 @@ import API from "@/lib/axios";
 import { getLatestVersion } from "@/services/version";
 import { getAttendanceMySummary, type IAttendanceMySummary } from "@/services/attendance";
 import Constants from "expo-constants";
+import { nativeApplicationVersion, nativeBuildVersion } from "expo-application";
 import { useRouter, useFocusEffect } from "expo-router";
 import { useState, useMemo, useCallback } from "react";
 import { useSafeAreaInsets, type EdgeInsets } from "react-native-safe-area-context";
@@ -34,7 +35,7 @@ import {
 } from "react-native";
 
 const APP_VERSION = Constants.expoConfig?.version ?? "unknown";
-const BUILD_NUMBER = Constants.expoConfig?.extra?.eas?.buildNumber ?? "-";
+const INSTALLED_VERSION = nativeApplicationVersion ?? APP_VERSION;
 
 const getWIBMonthString = (date: Date = new Date()): string => {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -172,20 +173,20 @@ export default function ProfileScreen() {
   const menuItems = [
     {
       icon: "person-outline" as keyof typeof Ionicons.glyphMap,
-      label: "Edit Profile",
+      label: "Edit Profil",
       subtitle: "Ubah informasi akun",
       onPress: () => router.push("/(no-tabs)/edit-profile"),
     },
     {
       icon: "lock-closed-outline" as keyof typeof Ionicons.glyphMap,
       label: "Keamanan",
-      subtitle: "Password dan keamanan",
+      subtitle: "Kata sandi dan keamanan",
       onPress: () => router.push("/(no-tabs)/change-password"),
     },
     {
       icon: "information-circle-outline" as keyof typeof Ionicons.glyphMap,
       label: "Tentang Aplikasi",
-      subtitle: `Versi ${APP_VERSION}`,
+      subtitle: `Versi ${INSTALLED_VERSION}`,
       onPress: () => setAboutModalVisible(true),
     },
   ];
@@ -196,7 +197,7 @@ export default function ProfileScreen() {
       const latest = await getLatestVersion();
       if (!latest?.name) {
         Alert.alert(
-          "Update Aplikasi",
+          "Pembaruan Aplikasi",
           "Tidak dapat memeriksa update. Coba lagi nanti.",
           [{ text: "OK" }]
         );
@@ -204,7 +205,7 @@ export default function ProfileScreen() {
       }
       if (isNewerVersion(latest.name, APP_VERSION)) {
         Alert.alert(
-          "Update Tersedia",
+          "Pembaruan Tersedia",
           `Versi baru ${latest.name} tersedia. Versi Anda: ${APP_VERSION}.`,
           [
             { text: "Nanti", style: "cancel" },
@@ -218,14 +219,14 @@ export default function ProfileScreen() {
         );
       } else {
         Alert.alert(
-          "Update Aplikasi",
+          "Pembaruan Aplikasi",
           `Anda sudah menggunakan versi terbaru.\n\nVersi: ${APP_VERSION}`,
           [{ text: "OK" }]
         );
       }
     } catch {
       Alert.alert(
-        "Update Aplikasi",
+        "Pembaruan Aplikasi",
         "Gagal memeriksa update. Periksa koneksi Anda.",
         [{ text: "OK" }]
       );
@@ -433,7 +434,7 @@ export default function ProfileScreen() {
             {/* App Name */}
             <Text style={styles.modalAppName}>Portal Tiketing & Operasional Pelindo</Text>
             <Text style={styles.modalAppDesc}>
-              Sistem monitoring presensi, tiket kendala, dan daily routine operasional
+              Pantau absensi, tiket kendala, dan rutinitas harian.
             </Text>
 
             {/* Divider */}
@@ -442,13 +443,15 @@ export default function ProfileScreen() {
             {/* Version Info */}
             <View style={styles.modalInfoRow}>
               <Text style={styles.modalInfoLabel}>Versi Aplikasi</Text>
-              <Text style={styles.modalInfoValue}>{APP_VERSION}</Text>
+              <Text style={styles.modalInfoValue}>{INSTALLED_VERSION}</Text>
             </View>
 
-            <View style={styles.modalInfoRow}>
-              <Text style={styles.modalInfoLabel}>Build Number</Text>
-              <Text style={styles.modalInfoValue}>{BUILD_NUMBER}</Text>
-            </View>
+            {nativeBuildVersion && (
+              <View style={styles.modalInfoRow}>
+                <Text style={styles.modalInfoLabel}>Nomor build</Text>
+                <Text style={styles.modalInfoValue}>{nativeBuildVersion}</Text>
+              </View>
+            )}
 
             {/* Check Update Button */}
             <TouchableOpacity
@@ -459,7 +462,7 @@ export default function ProfileScreen() {
             >
               <Ionicons name="refresh-outline" size={18} color={colors.onGradient} style={{ marginRight: 8 }} />
               <Text style={styles.modalUpdateText}>
-                {checkingUpdate ? "Memeriksa..." : "Periksa Update"}
+                {checkingUpdate ? "Memeriksa..." : "Periksa Pembaruan"}
               </Text>
             </TouchableOpacity>
 
@@ -572,6 +575,7 @@ const makeStyles = (c: ThemeColors, insets: EdgeInsets, isDark: boolean = false)
     marginTop: 2,
   },
   monthSelectorBadge: {
+    minHeight: 44,
     flexDirection: "row",
     alignItems: "center",
     gap: 5,

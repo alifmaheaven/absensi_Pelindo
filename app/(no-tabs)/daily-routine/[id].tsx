@@ -1,5 +1,5 @@
 import { useThemeColors, useIsDarkTheme, type ThemeColors } from "@/hooks/use-theme-color";
-import { ArrowLeft, CheckRounded, Device } from "@/components/icon";
+import { CheckRounded, Device } from "@/components/icon";
 import { useToast } from "@/components/ui/toast";
 import { IMAGE_BASE_PATH, IMAGE_MAX_WIDTH, IMAGE_QUALITY } from "@/constants";
 import { appendRenderToken, ensureRenderTokens, useRenderTokenVersion } from "@/lib/renderToken";
@@ -22,7 +22,6 @@ import { useAuthStore } from "@/stores/auth";
 import { applyCameraWatermark } from "@/utils/watermark";
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
-import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState, useMemo } from "react";
 import ImageViewerModal from "@/components/ImageViewerModal";
@@ -61,7 +60,7 @@ import {
   UIManager,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import ScreenHeader from "@/components/ui/ScreenHeader";
 
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -133,7 +132,7 @@ export default function DailyRoutineDetailScreen() {
       setLoading(true);
 
       if (!id) {
-        showToast("Routine ID tidak ditemukan", "error");
+        showToast("ID rutinitas tidak ditemukan", "error");
         router.back();
         return;
       }
@@ -158,7 +157,7 @@ export default function DailyRoutineDetailScreen() {
 
       if (!routineDetail) {
         showToast(
-          mapDailyRoutineError(routineErr, "Routine tidak ditemukan"),
+          mapDailyRoutineError(routineErr, "Rutinitas tidak ditemukan"),
           "error"
         );
         router.back();
@@ -1529,12 +1528,12 @@ export default function DailyRoutineDetailScreen() {
         console.warn("Remove draft error:", e);
       }
 
-      showToast("Daily routine berhasil diselesaikan!", "success");
+      showToast("Rutinitas harian berhasil diselesaikan!", "success");
       router.replace("/(no-tabs)/daily-routine");
     } catch (error: any) {
       console.error("Submit error:", error);
       showToast(
-        mapDailyRoutineError(error, "Gagal menyelesaikan daily routine"),
+        mapDailyRoutineError(error, "Gagal menyelesaikan rutinitas harian"),
         "error"
       );
     } finally {
@@ -1564,29 +1563,11 @@ export default function DailyRoutineDetailScreen() {
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={{ flex: 1 }}
       >
-        <LinearGradient
-          colors={[colors.primaryAction, colors.primaryActionEnd]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.headerGradient}
-        >
-          <SafeAreaView style={{ flex: 1 }}>
-            <View style={styles.header}>
-              <TouchableOpacity
-                onPress={handleHeaderBack}
-                style={styles.backButton}
-                hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
-              >
-                <ArrowLeft color={colors.onGradient} />
-              </TouchableOpacity>
-              <Text style={styles.headerTitle}>Daily Routine</Text>
-              <View style={{ width: 40 }} />
-            </View>
-          </SafeAreaView>
-        </LinearGradient>
+        <ScreenHeader title="Detail Rutinitas" back onBack={handleHeaderBack} />
 
         <View style={styles.contentContainer}>
           <ScrollView
+            keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.scrollContent}
           >
@@ -1600,10 +1581,10 @@ export default function DailyRoutineDetailScreen() {
                   <View style={styles.completedBanner}>
                     <CheckRounded color={colors.successText} width={20} height={20} />
                     <Text style={styles.completedBannerText}>
-                      Daily Routine telah selesai dikerjakan
+                      Rutinitas Harian telah selesai dikerjakan
                       {logData?.submitted_at
                         ? ` (${logData.submitted_at.slice(0, 16)})`
-                        : ""}. Halaman ini dalam mode hanya-baca (read-only).
+                        : ""}. Halaman ini dalam mode hanya baca.
                     </Text>
                   </View>
                 )}
@@ -1642,6 +1623,7 @@ export default function DailyRoutineDetailScreen() {
                   <>
                     {/* Device Tabs */}
                     <ScrollView
+                      keyboardShouldPersistTaps="handled"
                       horizontal
                       showsHorizontalScrollIndicator={false}
                       style={styles.deviceTabBar}
@@ -1775,7 +1757,7 @@ export default function DailyRoutineDetailScreen() {
                   </>
                 ) : (
                   <>
-                    <Text style={styles.sectionTitle}>Checklist</Text>
+                    <Text style={styles.sectionTitle}>Daftar Tugas</Text>
                     {routine?.items?.map((item) => {
                       const stateKey = `::${item.id}`;
                       const state = itemStates[stateKey];
@@ -1819,7 +1801,7 @@ export default function DailyRoutineDetailScreen() {
                   <View style={styles.completedFooterBtn}>
                     <CheckRounded width={18} height={18} color={colors.onGradient} style={{ marginRight: 8 }} />
                     <Text style={styles.completedFooterText}>
-                      Daily Routine Telah Selesai
+                      Rutinitas Harian Telah Selesai
                     </Text>
                   </View>
                 ) : (
@@ -1840,7 +1822,7 @@ export default function DailyRoutineDetailScreen() {
                       />
                     ) : null}
                     <Text style={styles.submitButtonText}>
-                      {submitting ? "Menyimpan..." : "Selesaikan Daily Routine"}
+                      {submitting ? "Menyimpan..." : "Selesaikan Rutinitas Harian"}
                     </Text>
                   </TouchableOpacity>
                 )}
@@ -1868,41 +1850,9 @@ const ShadcnBadgeStyle = {
 
 const makeStyles = (c: ThemeColors, isDark: boolean = false) =>
   StyleSheet.create({
-    headerGradient: {
-      height: 140,
-      paddingBottom: 30,
-    },
-    header: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      paddingHorizontal: 16,
-      paddingTop: 10,
-    },
-    backButton: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
-      backgroundColor: c.glassOnGradient,
-      borderWidth: 1,
-      borderColor: c.glassOnGradientBorder,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    headerTitle: {
-      fontSize: 18,
-      fontWeight: "700",
-      letterSpacing: -0.3,
-      color: c.onGradient,
-    },
     contentContainer: {
       flex: 1,
-      marginTop: -20,
       backgroundColor: c.glassSheet,
-      borderTopLeftRadius: 28,
-      borderTopRightRadius: 28,
-      borderTopWidth: 1,
-      borderTopColor: c.glassSheetBorder,
       overflow: "hidden",
     },
     scrollContent: {

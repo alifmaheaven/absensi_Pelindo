@@ -31,7 +31,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import ScreenHeader from "@/components/ui/ScreenHeader";
 
 const initialMeta: IMeta = {
   page: 1,
@@ -55,7 +55,7 @@ export default function AttendanceTabScreen() {
   const [meta, setMeta] = useState<IMeta>(initialMeta);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [hasMore, setHasMore] = useState(true);
+  const [hasMore, setHasMore] = useState(false);
   const [isError, setIsError] = useState(false);
   const [selectedAttendance, setSelectedAttendance] = useState<IAttendance | null>(null);
 
@@ -100,6 +100,7 @@ export default function AttendanceTabScreen() {
       });
       setHasMore(1 < (responseMeta?.total_pages || 0));
     } catch (error) {
+      setHasMore(false);
       console.error("Failed to load attendance list:", error);
       setIsError(true);
     } finally {
@@ -113,12 +114,12 @@ export default function AttendanceTabScreen() {
     setShowMonthFilterModal(false);
     setAttendanceData([]);
     setMeta({ ...initialMeta, page: 1 });
-    setHasMore(true);
+    setHasMore(false);
     loadInitialList(y, m);
   };
 
   const handleGetList = async () => {
-    if (loading || !hasMore) return;
+    if (loading || !hasMore || isError || !attendanceData.length) return;
     setLoading(true);
     setIsError(false);
     try {
@@ -139,7 +140,7 @@ export default function AttendanceTabScreen() {
 
       setMeta((prev) => {
         const nextPage = prev.page + 1;
-        if (nextPage >= (responseMeta?.total_pages || 0)) setHasMore(false);
+        if (nextPage > (responseMeta?.total_pages || 0)) setHasMore(false);
         return {
           ...prev,
           total: responseMeta?.total || 0,
@@ -332,6 +333,13 @@ export default function AttendanceTabScreen() {
               </View>
             </View>
           </ScrollView>
+        ) : isError ? (
+          <View style={styles.emptyMetricsRow}>
+            <Ionicons name="alert-circle-outline" size={15} color={colors.dangerText} />
+            <Text style={styles.emptyMetricsText}>
+              Ringkasan presensi belum dapat dimuat.
+            </Text>
+          </View>
         ) : (
           <View style={styles.emptyMetricsRow}>
             <Ionicons name="information-circle-outline" size={15} color={colors.textMuted} />
@@ -527,14 +535,7 @@ export default function AttendanceTabScreen() {
 
   return (
     <View style={styles.container}>
-      <SafeAreaView edges={["top"]} style={styles.safeHeader}>
-        <View style={styles.header}>
-          <View style={styles.headerTitleWrap}>
-            <Text style={styles.headerTitle}>Riwayat Absensi</Text>
-            <Text style={styles.headerSubtitle}>Catatan riwayat kehadiran & status kerja</Text>
-          </View>
-        </View>
-      </SafeAreaView>
+      <ScreenHeader title="Riwayat Absensi" subtitle="Catatan kehadiran dan status kerja" />
 
       <View style={styles.content}>
         {loading && !attendanceData.length ? (
@@ -550,7 +551,6 @@ export default function AttendanceTabScreen() {
               attendanceData.length === 0
                 ? {
                     flexGrow: 1,
-                    justifyContent: "center",
                     paddingBottom: 36 + tabInset,
                   }
                 : { paddingBottom: 36 + tabInset }
@@ -570,6 +570,7 @@ export default function AttendanceTabScreen() {
               !loading ? (
                 isError ? (
                   <EmptyState
+                    variant="error"
                     title="Gagal Memuat Riwayat Absensi"
                     description="Koneksi internet bermasalah atau server tidak merespons. Periksa jaringan Anda dan coba lagi."
                     actionLabel="Coba Lagi"
@@ -626,35 +627,6 @@ export default function AttendanceTabScreen() {
 const makeStyles = (c: ThemeColors, isDark: boolean = false) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: c.background },
-    safeHeader: {
-      backgroundColor: c.glassCard,
-      borderBottomWidth: 1,
-      borderBottomColor: c.glassBorder,
-      shadowColor: c.shadowGlass,
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: isDark ? 0.25 : 0.04,
-      shadowRadius: 8,
-      elevation: 2,
-    },
-    header: {
-      paddingHorizontal: 20,
-      paddingVertical: 12,
-    },
-    headerTitleWrap: {
-      justifyContent: "center",
-    },
-    headerTitle: {
-      fontSize: 18,
-      fontWeight: "700",
-      letterSpacing: -0.3,
-      color: c.textStrong,
-    },
-    headerSubtitle: {
-      fontSize: 12.5,
-      color: c.textSecondary,
-      marginTop: 2,
-      fontWeight: "500",
-    },
     content: {
       flex: 1,
       backgroundColor: c.background,
@@ -665,6 +637,8 @@ const makeStyles = (c: ThemeColors, isDark: boolean = false) =>
       marginBottom: 14,
     },
     metricsHeaderRow: {
+      flexWrap: "wrap",
+      gap: 6,
       flexDirection: "row",
       justifyContent: "space-between",
       alignItems: "center",
@@ -677,6 +651,7 @@ const makeStyles = (c: ThemeColors, isDark: boolean = false) =>
       color: c.textStrong,
     },
     monthFilterButton: {
+      minHeight: 44,
       flexDirection: "row",
       alignItems: "center",
       gap: 5,
@@ -688,7 +663,7 @@ const makeStyles = (c: ThemeColors, isDark: boolean = false) =>
       borderColor: c.border,
     },
     monthFilterText: {
-      fontSize: 11,
+      fontSize: 12,
       fontWeight: "600",
       color: c.primary,
     },

@@ -88,20 +88,20 @@ export default function DatePicker({ visible, value, onConfirm, onClose, disable
         <TouchableOpacity style={styles.content} activeOpacity={1}>
           <View style={styles.header}>
             <Text style={styles.title}>Pilih Tanggal</Text>
-            <TouchableOpacity onPress={onClose} style={styles.closeButton}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Tutup dialog" onPress={onClose} style={styles.closeButton}>
               <Ionicons name="close" size={22} color={colors.textSecondary} />
             </TouchableOpacity>
           </View>
 
           {/* Month/Year navigation */}
           <View style={styles.monthNav}>
-            <TouchableOpacity onPress={goToPrevMonth} style={styles.navButton}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Bulan sebelumnya" onPress={goToPrevMonth} style={styles.navButton}>
               <Ionicons name="chevron-back" size={20} color={colors.primary} />
             </TouchableOpacity>
             <Text style={styles.monthLabel}>
               {MONTHS[month]} {year}
             </Text>
-            <TouchableOpacity onPress={goToNextMonth} style={styles.navButton}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Bulan berikutnya" onPress={goToNextMonth} style={styles.navButton}>
               <Ionicons name="chevron-forward" size={20} color={colors.primary} />
             </TouchableOpacity>
           </View>
@@ -222,6 +222,8 @@ const makeStyles = (c: ThemeColors, isDark: boolean = false) => StyleSheet.creat
     borderColor: c.glassBorder,
   },
   monthLabel: {
+    flex: 1,
+    textAlign: "center",
     fontSize: 16,
     fontWeight: "700",
     letterSpacing: -0.2,

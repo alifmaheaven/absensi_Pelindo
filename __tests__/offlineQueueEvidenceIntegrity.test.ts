@@ -260,7 +260,16 @@ function routePosts(tempUploadPlan: Array<"ok" | "fail">, createAttendanceImpl?:
     if (url.includes("/api/v2/attendance/upload")) {
       const mode = tempUploadPlan[Math.min(tempCall++, tempUploadPlan.length - 1)];
       if (mode === "fail") throw Object.assign(new Error("upload timeout"), { code: "ECONNABORTED" });
-      return { data: { data: [{ link: "tmp-1" }] } };
+      return {
+        data: {
+          data: [
+            {
+              path: "/tmp/attendance/tmp-1.jpg",
+              link: "https://backend.example/tmp/attendance/tmp-1.jpg",
+            },
+          ],
+        },
+      };
     }
     if (url === "/evidence/") {
       return { data: { data: {} } };
@@ -345,6 +354,15 @@ describe("WAVE-0 CHECK-3 — integritas bukti saat sync antrean", () => {
     expect(outcome.synced).toBe(0);
     expect(outcome.evidenceRetrying).toBe(1);
     expect(outcome.evidenceLost).toBe(0);
+
+    // upload-permanent harus menerima S3 path relatif (path), BUKAN URL absolut (link).
+    const permanentCalls = (apiClient.post as jest.Mock).mock.calls.filter(
+      (c) => c[0] === "/api/v2/attendance/upload-permanent",
+    );
+    expect(permanentCalls.length).toBeGreaterThan(0);
+    expect(permanentCalls[0][1]).toEqual({
+      links: ["/tmp/attendance/tmp-1.jpg"],
+    });
 
     const queue = await getQueue();
     expect(queue).toHaveLength(1);

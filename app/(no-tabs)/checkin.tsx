@@ -1,5 +1,5 @@
 import { useThemeColors, useIsDarkTheme, type ThemeColors } from "@/hooks/use-theme-color";
-import { ArrowLeft, ImageIcon, InfoOutlineRounded } from "@/components/icon";
+import { ImageIcon, InfoOutlineRounded } from "@/components/icon";
 import { MapEmbed } from "@/components/ui/map-embed";
 import { useToast } from "@/components/ui/toast";
 import EmptyState from "@/components/ui/EmptyState";
@@ -40,7 +40,6 @@ import {
   getLocationFailureCopy,
   type LocationFailureCause,
 } from "@/utils/location-diagnostics";
-import { LinearGradient } from "expo-linear-gradient";
 import * as Location from "expo-location";
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -59,8 +58,9 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import ScreenHeader from "@/components/ui/ScreenHeader";
 import ImageViewerModal from "@/components/ImageViewerModal";
+import AttendanceCameraModal from "@/components/attendance/AttendanceCameraModal";
 
 import NetInfo from "@react-native-community/netinfo";
 import {
@@ -106,7 +106,7 @@ export default function CheckinScreen() {
     images,
     loadingImage,
     isModalVisible,
-    pickImage,
+    addCapturedImage,
     removeImage,
     openModal,
     closeModal,
@@ -392,7 +392,7 @@ export default function CheckinScreen() {
 
     // Validasi gambar wajib minimal 1
     if (images.length === 0) {
-      showToast("Upload minimal 1 gambar sebagai bukti!", "error");
+      showToast("Ambil minimal satu foto sebagai bukti.", "error");
       return;
     }
 
@@ -645,30 +645,7 @@ export default function CheckinScreen() {
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={{ flex: 1 }}
       >
-        <LinearGradient
-          colors={[colors.primaryAction, colors.primaryActionEnd]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.headerGradient}
-        >
-          <SafeAreaView style={styles.headerSafeArea}>
-            <View style={styles.header}>
-              <TouchableOpacity
-                onPress={() => router.back()}
-                style={styles.backButton}
-                accessibilityRole="button"
-                accessibilityLabel="Kembali"
-              >
-                <ArrowLeft color={colors.onGradient} />
-              </TouchableOpacity>
-              <Text style={styles.headerTitle}>Check In</Text>
-              <View style={styles.notificationButtonPlaceholder}>
-                {/* Spacer for centering title */}
-                <View style={{ width: 40 }} />
-              </View>
-            </View>
-          </SafeAreaView>
-        </LinearGradient>
+        <ScreenHeader title="Check In" back />
 
         <View style={styles.contentContainer}>
           {isCompletedShift ? (
@@ -716,6 +693,7 @@ export default function CheckinScreen() {
             </View>
           ) : (
           <ScrollView
+            keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.scrollContent}
           >
@@ -785,6 +763,8 @@ export default function CheckinScreen() {
                 <Text style={styles.locationOverlayText}>
                   {location
                     ? `${location.coords.latitude}, ${location.coords.longitude}`
+                    : locationFailure
+                    ? "Lokasi belum tersedia"
                     : "Menunggu..."}
                 </Text>
               </View>
@@ -938,7 +918,7 @@ export default function CheckinScreen() {
             )}
 
             {/* Notes */}
-            <Text style={styles.sectionTitle}>Notes (opsional)</Text>
+            <Text style={styles.sectionTitle}>Catatan (opsional)</Text>
             <View style={styles.notesContainer}>
               <TextInput
                 style={styles.notesInput}
@@ -954,7 +934,7 @@ export default function CheckinScreen() {
             </View>
 
             {/* Upload Gambar */}
-            <Text style={styles.sectionTitle}>Upload Gambar</Text>
+            <Text style={styles.sectionTitle}>Foto Check In (wajib)</Text>
             <View style={styles.imageGrid}>
               {images.map((image, index) => (
                 <View key={index} style={styles.imagePreviewContainer}>
@@ -1005,7 +985,7 @@ export default function CheckinScreen() {
                 <ImageIcon color={colors.textMuted} style={styles.uploadButtonIcon} />
               )}
               <Text style={styles.uploadButtonText}>
-                {loadingImage ? "Memproses..." : "Tambah Gambar"}
+                {loadingImage ? "Memproses..." : "Ambil Foto Check In"}
               </Text>
             </TouchableOpacity>
 
@@ -1026,7 +1006,7 @@ export default function CheckinScreen() {
                 />
               ) : null}
               <Text style={styles.submitButtonText}>
-                {loadingSubmit ? "Memproses..." : "Submit check in"}
+                {loadingSubmit ? "Memproses..." : "Kirim Check In"}
               </Text>
             </TouchableOpacity>
 
@@ -1035,44 +1015,16 @@ export default function CheckinScreen() {
         )}
         </View>
 
-        {/* Image Picker Modal (Gallery option hidden - Camera only) */}
-        <Modal
+        {/* Anti-spoofing Attendance Camera Modal with Tilt Sensor & Front Camera Lock */}
+        <AttendanceCameraModal
           visible={isModalVisible}
-          transparent={true}
-          animationType="fade"
-          onRequestClose={() => closeModal()}
-        >
-          <TouchableOpacity
-            style={styles.modalOverlay}
-            activeOpacity={1}
-            onPress={() => closeModal()}
-          >
-            <View style={styles.modalContent}>
-              <View style={styles.modalIndicator} />
-              <Text style={styles.modalTitle}>Pilih sumber Gambar</Text>
-
-              <TouchableOpacity
-                style={[
-                  styles.modalButtonPrimary,
-                  { opacity: loadingImage ? 0.7 : 1 },
-                ]}
-                onPress={() => pickImage("camera", imageUploadService)}
-                disabled={loadingImage}
-              >
-                <Text style={styles.modalButtonTextPrimary}>
-                  Ambil Dari Kamera
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.modalButtonCancel}
-                onPress={() => closeModal()}
-              >
-                <Text style={styles.modalButtonTextCancel}>Kembali</Text>
-              </TouchableOpacity>
-            </View>
-          </TouchableOpacity>
-        </Modal>
+          onClose={closeModal}
+          onCapture={(uri) => {
+            closeModal();
+            void addCapturedImage(uri, imageUploadService);
+          }}
+          loading={loadingImage}
+        />
 
         {/* Image Preview Modal */}
         <ImageViewerModal visible={!!previewImage} uri={previewImage} onClose={() => setPreviewImage(null)} />
@@ -1099,49 +1051,9 @@ const actionShadow = (c: ThemeColors) => ({
 });
 
 const makeStyles = (c: ThemeColors, isDark: boolean = false) => StyleSheet.create({
-  headerGradient: {
-    height: 150, // Tinggi gradient
-    paddingBottom: 30,
-  },
-  headerSafeArea: {
-    flex: 1,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingTop: 10,
-  },
-  backButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: c.glassOnGradient,
-    borderWidth: 1,
-    borderColor: c.glassOnGradientBorder,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: "700",
-    letterSpacing: -0.3,
-    color: c.onGradient,
-  },
-  notificationButtonPlaceholder: {
-    width: 44,
-    height: 44,
-  },
-
   contentContainer: {
     flex: 1,
-    marginTop: -40, // Overlap dengan header
     backgroundColor: c.background,
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
-    borderTopWidth: 1,
-    borderTopColor: c.glassSheetBorder,
     overflow: "hidden",
   },
   scrollContent: {
@@ -1513,7 +1425,6 @@ const makeStyles = (c: ThemeColors, isDark: boolean = false) => StyleSheet.creat
     color: c.onGradient,
     fontSize: 16,
     fontWeight: "700",
-    textTransform: "capitalize",
     letterSpacing: 0.3,
   },
   submitButtonDisabled: {

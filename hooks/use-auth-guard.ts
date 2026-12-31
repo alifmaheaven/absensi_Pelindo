@@ -7,6 +7,7 @@ type GuardType = "auth" | "guest";
 export function useAuthGuard(type: GuardType) {
   const [checking, setChecking] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
+  const [isAuthorized, setIsAuthorized] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -17,6 +18,7 @@ export function useAuthGuard(type: GuardType) {
         const token = await getToken();
 
         if (!mounted) return;
+        setIsAuthorized(Boolean(token));
 
         // 🔒 Halaman yang butuh login
         if (type === "auth" && !token) {
@@ -43,5 +45,5 @@ export function useAuthGuard(type: GuardType) {
     };
   }, [type]);
 
-  return { checking, isLoading };
+  return { checking, isLoading, isAuthorized };
 }

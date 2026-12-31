@@ -17,6 +17,8 @@ import {
   StatusBar,
 } from "react-native";
 import { Image } from "expo-image";
+import ScreenHeader from "@/components/ui/ScreenHeader";
+import EmptyState from "@/components/ui/EmptyState";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
@@ -129,7 +131,10 @@ export default function GalleryFolderScreen() {
   const imagePhotos = useMemo(() => photos.filter(isImageItem), [photos]);
 
   const fetchPhotos = useCallback(async (targetPage = 1) => {
-    if (!id) return;
+    if (!id) {
+      setLoading(false);
+      return;
+    }
     try {
       const res = await getPhotos(id, targetPage, PAGE_SIZE);
       const dataList: IGalleryPhoto[] = res?.data?.data || [];
@@ -447,7 +452,7 @@ export default function GalleryFolderScreen() {
         });
       }
     } catch (err: any) {
-      Alert.alert(err?.title || "Error", err?.message || "Gagal generate link share");
+      Alert.alert(err?.title || "Error", err?.message || "Gagal membuat tautan berbagi");
     }
   };
 
@@ -601,12 +606,13 @@ export default function GalleryFolderScreen() {
   const currentViewerPhoto = imagePhotos[viewerIndex] || null;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+    <SafeAreaView edges={["bottom"]} style={{ flex: 1, backgroundColor: colors.background }}>
       <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
 
       {/* Top App Bar */}
       {isSelectionMode ? (
-        <View style={styles.appBar}>
+        <SafeAreaView edges={["top"]} style={{ backgroundColor: colors.card }}>
+          <View style={styles.appBar}>
           <TouchableOpacity
             onPress={() => {
               setIsSelectionMode(false);
@@ -617,7 +623,7 @@ export default function GalleryFolderScreen() {
             <Text style={{ color: colors.textSecondary, fontSize: 15, fontWeight: "600" }}>Batal</Text>
           </TouchableOpacity>
 
-          <Text style={styles.barTitle} numberOfLines={1}>
+          <Text style={styles.barTitle}>
             {selectedIds.size} dipilih
           </Text>
 
@@ -648,43 +654,34 @@ export default function GalleryFolderScreen() {
               )}
             </TouchableOpacity>
           </View>
-        </View>
+          </View>
+        </SafeAreaView>
       ) : (
-        <View style={styles.appBar}>
-          <TouchableOpacity
-            onPress={() => router.back()}
-            style={styles.backButton}
-            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-          >
-            <Ionicons name="chevron-back" size={22} color={colors.textStrong} />
-          </TouchableOpacity>
-
-          <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 6 }}>
-            <Text style={styles.barTitle} numberOfLines={1}>
-              {currentFolderName}
-            </Text>
-            {!isAccessDenied && (
-              <TouchableOpacity
+        <>
+          <ScreenHeader
+            title={currentFolderName}
+            back
+            onBack={() => router.canGoBack() ? router.back() : router.replace("/gallery")}
+            action={id && !isAccessDenied ? (
+              <TouchableOpacity style={styles.barButton} accessibilityRole="button" accessibilityLabel="Ubah nama folder"
                 onPress={() => {
                   setNewFolderName(currentFolderName);
                   setShowRenameModal(true);
                 }}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
-                <Ionicons name="pencil-outline" size={16} color={colors.textSecondary} />
+                <Ionicons name="pencil-outline" size={20} color={colors.primaryText} />
               </TouchableOpacity>
-            )}
-          </View>
-
-          {!isAccessDenied && (
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            ) : null}
+          />
+          {id && !isAccessDenied && (
+            <View style={[styles.appBar, { justifyContent: "flex-end", gap: 10 }]}>
               {photos.length > 0 && (
                 <TouchableOpacity onPress={() => setIsSelectionMode(true)} style={styles.barButton}>
                   <Text style={{ color: colors.primary, fontSize: 14, fontWeight: "600" }}>Pilih</Text>
                 </TouchableOpacity>
               )}
 
-              <TouchableOpacity onPress={handleShare} style={styles.barButton}>
+              <TouchableOpacity accessibilityLabel="Bagikan folder" accessibilityRole="button" onPress={handleShare} style={styles.barButton}>
                 <Ionicons name="share-social-outline" size={20} color={colors.primary} />
               </TouchableOpacity>
 
@@ -699,11 +696,13 @@ export default function GalleryFolderScreen() {
               </TouchableOpacity>
             </View>
           )}
-        </View>
+        </>
       )}
 
       {/* Main Grid Content */}
-      {loading ? (
+      {!id ? (
+        <EmptyState title="Folder tidak ditemukan" description="Buka Galeri untuk memilih folder." actionLabel="Buka Galeri" onAction={() => router.replace("/gallery")} />
+      ) : loading ? (
         <ActivityIndicator size="large" color={colors.primary} style={{ marginTop: 40 }} />
       ) : (
         <FlatList
@@ -732,35 +731,14 @@ export default function GalleryFolderScreen() {
           }
           ListEmptyComponent={
             isAccessDenied ? (
-              <View style={{ alignItems: "center", paddingTop: 80, paddingHorizontal: 24 }}>
-                <Ionicons name="lock-closed-outline" size={48} color={colors.dangerText} />
-                <Text style={{ fontSize: 16, fontWeight: "700", color: colors.textStrong, marginTop: 12 }}>
-                  Akses Ditolak
-                </Text>
-                <Text style={{ color: colors.textMuted, fontSize: 14, textAlign: "center", marginTop: 6 }}>
-                  {deniedMessage || "Anda tidak memiliki izin untuk melihat foto dalam folder ini."}
-                </Text>
-              </View>
+              <EmptyState variant="error" title="Akses Ditolak"
+                description={deniedMessage || "Anda tidak memiliki izin untuk melihat isi folder ini."} />
             ) : isError ? (
-              <View style={{ alignItems: "center", paddingTop: 80, paddingHorizontal: 24 }}>
-                <Ionicons name="cloud-offline-outline" size={48} color={colors.dangerText} />
-                <Text style={{ fontSize: 16, fontWeight: "700", color: colors.textStrong, marginTop: 12 }}>
-                  Koneksi Bermasalah
-                </Text>
-                <Text style={{ color: colors.textMuted, fontSize: 14, textAlign: "center", marginTop: 6 }}>
-                  Gagal memuat isi folder. Periksa jaringan Anda dan coba lagi.
-                </Text>
-                <TouchableOpacity onPress={onRefresh} style={[styles.addBtn, { marginTop: 16 }]}>
-                  <Text style={{ color: colors.onGradient, fontWeight: "600" }}>Coba Lagi</Text>
-                </TouchableOpacity>
-              </View>
+              <EmptyState variant="error" title="Gagal Memuat Folder"
+                description="Periksa koneksi internet Anda dan coba lagi." onAction={onRefresh} />
             ) : (
-              <View style={{ alignItems: "center", paddingTop: 80 }}>
-                <Ionicons name="images-outline" size={48} color={colors.textFaint} />
-                <Text style={{ color: colors.textMuted, fontSize: 14, marginTop: 10 }}>
-                  Belum ada file dalam folder ini
-                </Text>
-              </View>
+              <EmptyState title="Folder Masih Kosong" description="Tambahkan foto atau dokumen ke folder ini."
+                icon={<Ionicons name="images-outline" size={36} color={colors.primary} />} />
             )
           }
         />
@@ -915,7 +893,7 @@ export default function GalleryFolderScreen() {
       </Modal>
 
       {/* Edit Category Modal */}
-      <Modal visible={!!categoryTarget} transparent animationType="fade">
+      <Modal visible={!!categoryTarget} onRequestClose={() => setCategoryTarget(null)} transparent animationType="fade">
         <View style={styles.modalOverlayCenter}>
           <View style={styles.categoryModalCard}>
             <Text style={styles.modalHeading}>Atur Kategori Foto</Text>
@@ -970,7 +948,7 @@ export default function GalleryFolderScreen() {
             {categoryChoice === "Lainnya" && (
               <TextInput
                 placeholder="Ketik nama kategori..."
-                placeholderTextColor={colors.textFaint}
+                placeholderTextColor={colors.textMuted}
                 value={customCategoryInput}
                 onChangeText={setCustomCategoryInput}
                 autoFocus
@@ -1001,13 +979,13 @@ export default function GalleryFolderScreen() {
       </Modal>
 
       {/* Rename Folder Modal */}
-      <Modal visible={showRenameModal} transparent animationType="fade">
+      <Modal visible={showRenameModal} onRequestClose={() => setShowRenameModal(false)} transparent animationType="fade">
         <View style={styles.modalOverlayCenter}>
           <View style={styles.categoryModalCard}>
             <Text style={styles.modalHeading}>Ubah Nama Folder</Text>
             <TextInput
               placeholder="Nama folder baru"
-              placeholderTextColor={colors.textFaint}
+              placeholderTextColor={colors.textMuted}
               value={newFolderName}
               onChangeText={setNewFolderName}
               autoFocus
@@ -1090,7 +1068,7 @@ export default function GalleryFolderScreen() {
               disabled={uploading}
             >
               <Ionicons name="camera-outline" size={18} color={colors.onGradient} style={{ marginRight: 8 }} />
-              <Text style={styles.modalButtonTextPrimary}>Ambil Dari Kamera</Text>
+              <Text style={styles.modalButtonTextPrimary}>Ambil dari Kamera</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -1102,7 +1080,7 @@ export default function GalleryFolderScreen() {
               disabled={uploading}
             >
               <Ionicons name="images-outline" size={18} color={colors.textStrong} style={{ marginRight: 8 }} />
-              <Text style={styles.modalButtonTextSecondary}>Pilih Dari Galeri Foto</Text>
+              <Text style={styles.modalButtonTextSecondary}>Pilih dari Galeri</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -1133,6 +1111,8 @@ export default function GalleryFolderScreen() {
 const makeStyles = (c: ThemeColors, isDark: boolean = false) =>
   StyleSheet.create({
     appBar: {
+      flexWrap: "wrap",
+      rowGap: 6,
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
@@ -1147,22 +1127,12 @@ const makeStyles = (c: ThemeColors, isDark: boolean = false) =>
       shadowRadius: 8,
       elevation: 2,
     },
-    backButton: {
-      width: 38,
-      height: 38,
-      borderRadius: 19,
-      backgroundColor: c.insetFill,
-      borderWidth: 1,
-      borderColor: c.insetBorder,
-      justifyContent: "center",
-      alignItems: "center",
-      marginRight: 10,
-    },
     barTitle: {
       fontSize: 17,
       fontWeight: "700",
       letterSpacing: -0.3,
       color: c.textStrong,
+      minWidth: 80,
       flex: 1,
     },
     barButton: {

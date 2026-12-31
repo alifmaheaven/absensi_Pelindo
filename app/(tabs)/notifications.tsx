@@ -9,7 +9,7 @@ import {
   RefreshControl,
   Alert,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import ScreenHeader from "@/components/ui/ScreenHeader";
 import {
   getNotifications,
   getUnreadCount,
@@ -70,6 +70,7 @@ export default function NotificationsScreen() {
   const colors = useThemeColors();
   const tabInset = useTabBarInset();
   const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -80,10 +81,11 @@ export default function NotificationsScreen() {
         getNotifications(1, 50),
         getUnreadCount(),
       ]);
+      setLoadFailed(false);
       setNotifications(notifRes?.data?.data || []);
       setUnreadCount(unreadRes?.data?.count || 0);
     } catch {
-      // silently fail
+      setLoadFailed(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -190,28 +192,18 @@ export default function NotificationsScreen() {
   );
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
-      <View
-        style={{
-          flexDirection: "row",
-          justifyContent: "space-between",
-          alignItems: "center",
-          paddingHorizontal: 20,
-          paddingVertical: 14,
-          borderBottomWidth: 1,
-          borderBottomColor: colors.border,
-          backgroundColor: colors.glassCard || colors.card,
-        }}
-      >
-        <Text style={{ fontSize: 18, fontWeight: "700", letterSpacing: -0.3, color: colors.textStrong }}>Notifikasi</Text>
-        {unreadCount > 0 && (
-          <TouchableOpacity onPress={handleMarkAllRead}>
-            <Text style={{ color: colors.primary, fontSize: 13, fontWeight: "600" }}>
-              Tandai semua sudah dibaca
-            </Text>
-          </TouchableOpacity>
-        )}
-      </View>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <ScreenHeader
+        title="Notifikasi" back
+        action={
+          unreadCount > 0 && (
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Tandai semua notifikasi sudah dibaca"
+              style={{ maxWidth: "42%", minHeight: 44, justifyContent: "center" }} onPress={handleMarkAllRead}>
+              <Text style={{ color: colors.primaryText, fontSize: 13, fontWeight: "600" }}>Tandai dibaca</Text>
+            </TouchableOpacity>
+          )
+        }
+      />
       {loading && !notifications.length ? (
         <View style={{ paddingHorizontal: 16, paddingTop: 16 }}>
           <ListSkeleton count={5} />
@@ -227,7 +219,19 @@ export default function NotificationsScreen() {
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} tintColor={colors.primary} />
           }
-          ListEmptyComponent={
+          ListHeaderComponent={loadFailed && notifications.length > 0 ? (
+            <Text accessibilityRole="alert" style={{ color: colors.warningText, backgroundColor: colors.warningSoft, padding: 16 }}>
+              Gagal memperbarui notifikasi. Tarik ke bawah untuk mencoba lagi.
+            </Text>
+          ) : null}
+          ListEmptyComponent={loadFailed ? (
+            <EmptyState
+              variant="error"
+              title="Gagal memuat notifikasi"
+              description="Periksa koneksi internet Anda dan coba lagi."
+              onAction={onRefresh}
+            />
+          ) : (
             <EmptyState
               title="Tidak Ada Notifikasi"
               description="Semua pemberitahuan dan pembaruan tiket atau absensi akan muncul di sini."
@@ -235,9 +239,9 @@ export default function NotificationsScreen() {
               onAction={onRefresh}
               icon={<Bell color={colors.primary} width={36} height={36} />}
             />
-          }
+          )}
         />
       )}
-    </SafeAreaView>
+    </View>
   );
 }
